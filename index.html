@@ -1,0 +1,3008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F294A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>My Hisab Pro – Personal Finance Management</title>
+
+  <!-- Inline PWA Manifest for Android APK / WebView / Add to Home Screen -->
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22My%20Hisab%20Pro%22%2C%22short_name%22%3A%22Hisab%20Pro%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F8FAFC%22%2C%22theme_color%22%3A%22%230F294A%22%2C%22orientation%22%3A%22portrait%22%7D" />
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              900: '#0F294A',
+              800: '#163863',
+              700: '#1D4ED8',
+              600: '#2563EB',
+              50: '#EFF6FF'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+      overscroll-behavior-y: contain;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    /* Smooth transitions */
+    .fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Print Styles for Salary Slip & Reports */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        padding: 16px !important;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-200/70">
+
+  <!-- App Shell Container (Mobile-First responsive up to Tablet/Desktop Card Shell) -->
+  <div id="app-shell" class="w-full max-w-2xl bg-slate-50 min-h-screen shadow-2xl relative flex flex-col pb-24">
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-[#0F294A] text-white px-4 pt-3.5 pb-3 shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <button onclick="toggleDrawer(true)" aria-label="Open Menu" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition">
+            <i data-lucide="menu" class="w-5 h-5 text-white"></i>
+          </button>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-display font-bold text-lg tracking-tight">My Hisab Pro</span>
+              <span class="text-[10px] font-semibold uppercase tracking-wider bg-blue-500/30 border border-blue-300/30 px-1.5 py-0.5 rounded text-blue-100">PRO</span>
+            </div>
+            <p id="header-subtitle" class="text-[11px] text-blue-200">Personal Finance & Ledger</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Global Month/Year Selector -->
+          <div class="relative">
+            <select id="global-month-filter" onchange="changeGlobalMonth(this.value)" class="appearance-none bg-white/15 text-white text-xs font-semibold pl-2.5 pr-7 py-2 rounded-xl border border-white/15 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
+            </select>
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-200 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+
+          <!-- Quick Lock Button (Visible when PIN is enabled) -->
+          <button id="header-lock-btn" onclick="lockAppNow()" title="Lock App" class="hidden p-2 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-200 hover:bg-amber-500/30 active:scale-95 transition">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Android APK & Install Guide Button -->
+          <button onclick="openApkInstallModal()" title="Android APK & Install Guide" class="p-2 rounded-xl bg-blue-500/25 border border-blue-300/30 text-blue-100 hover:bg-blue-500/40 active:scale-95 transition">
+            <i data-lucide="smartphone-download" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Backup & Security Shortcut -->
+          <button onclick="navigateTo('security')" title="Backup & Security" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition">
+            <i data-lucide="shield-check" class="w-4 h-4 text-blue-100"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View Container -->
+    <main id="main-content" class="flex-1 px-4 pt-4 pb-6 space-y-5 fade-in">
+      <!-- Content injected dynamically by JS -->
+    </main>
+
+    <!-- Bottom Mobile Navigation Bar -->
+    <nav class="fixed bottom-0 w-full max-w-2xl bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 z-30 shadow-[0_-4px_16px_rgba(15,41,74,0.06)]">
+      <div class="grid grid-cols-5 gap-1">
+        <button onclick="navigateTo('dashboard')" data-nav="dashboard" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-blue-700 transition">
+          <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[10px] font-semibold">Home</span>
+        </button>
+        <button onclick="navigateTo('kharcha')" data-nav="kharcha" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-blue-700 transition">
+          <i data-lucide="wallet" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[10px] font-semibold">Kharcha</span>
+        </button>
+        <button onclick="navigateTo('salary')" data-nav="salary" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-blue-700 transition">
+          <i data-lucide="indian-rupee" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[10px] font-semibold">Salary</span>
+        </button>
+        <button onclick="navigateTo('udhari')" data-nav="udhari" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-blue-700 transition">
+          <i data-lucide="hand-coins" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[10px] font-semibold">Udhari</span>
+        </button>
+        <button onclick="toggleDrawer(true)" data-nav="more" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-blue-700 transition">
+          <i data-lucide="grid" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[10px] font-semibold">Modules</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Slide-Over Module Drawer -->
+    <div id="module-drawer" class="fixed inset-0 z-50 hidden">
+      <div onclick="toggleDrawer(false)" class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+      <div class="relative w-80 max-w-[85vw] h-full bg-white shadow-2xl flex flex-col justify-between p-5 overflow-y-auto">
+        <div>
+          <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl bg-[#0F294A] text-white flex items-center justify-center font-display font-bold text-lg shadow-sm">
+                ₹
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-slate-900 text-base">My Hisab Pro</h2>
+                <p class="text-xs text-slate-500">All Financial Modules</p>
+              </div>
+            </div>
+            <button onclick="toggleDrawer(false)" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="mt-4 space-y-1.5">
+            <button onclick="navigateTo('dashboard'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+              <i data-lucide="layout-dashboard" class="w-5 h-5 text-blue-600"></i>
+              <span>Main Dashboard</span>
+            </button>
+            <button onclick="navigateTo('salary'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+              <i data-lucide="briefcase" class="w-5 h-5 text-emerald-600"></i>
+              <span>1. Salary Management</span>
+            </button>
+            <button onclick="navigateTo('attendance'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+              <i data-lucide="calendar-check" class="w-5 h-5 text-indigo-600"></i>
+              <span>2. Attendance (26 Days)</span>
+            </button>
+            <button onclick="navigateTo('kharcha'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+              <i data-lucide="receipt" class="w-5 h-5 text-rose-600"></i>
+              <span>3. Daily Kharcha</span>
+            </button>
+            <button onclick="navigateTo('savings'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+              <i data-lucide="piggy-bank" class="w-5 h-5 text-teal-600"></i>
+              <span>4. Daily Savings</span>
+            </button>
+            <button onclick="navigateTo('udhari'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+              <i data-lucide="hand-coins" class="w-5 h-5 text-amber-600"></i>
+              <span>5. Udhari Management</span>
+            </button>
+            <button onclick="navigateTo('home'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+              <i data-lucide="home" class="w-5 h-5 text-sky-600"></i>
+              <span>6. Home Money Transfer</span>
+            </button>
+            <button onclick="navigateTo('reports'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+              <i data-lucide="bar-chart-3" class="w-5 h-5 text-purple-600"></i>
+              <span>7. Reports & Analytics</span>
+            </button>
+            <button onclick="navigateTo('security'); toggleDrawer(false)" class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition">
+              <i data-lucide="shield-check" class="w-5 h-5 text-slate-700"></i>
+              <span>8. Backup & Security</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 text-xs text-slate-400">
+          <div class="flex items-center justify-between">
+            <span>Offline Local Database</span>
+            <span class="inline-flex items-center gap-1 text-emerald-600 font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Active
+            </span>
+          </div>
+          <p class="mt-1 text-[11px]">Format: DD-MM-YYYY • Currency: INR (₹)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Universal Modal Dialog -->
+    <div id="app-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+      <div onclick="closeModal()" class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+      <div id="app-modal-box" class="relative w-full max-w-lg bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto p-5 z-10 fade-in">
+        <!-- Dynamic modal content -->
+      </div>
+    </div>
+
+    <!-- Custom Confirmation Dialog (Replaces browser confirm()) -->
+    <div id="confirm-dialog" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div onclick="resolveConfirm(false)" class="absolute inset-0 bg-slate-900/65 backdrop-blur-xs"></div>
+      <div class="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5 z-10 fade-in">
+        <div class="w-11 h-11 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-3">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <h3 id="confirm-title" class="font-display font-bold text-slate-900 text-base">Confirm Action</h3>
+        <p id="confirm-message" class="text-sm text-slate-600 mt-1">Are you sure you want to proceed?</p>
+        <div class="grid grid-cols-2 gap-2.5 mt-5">
+          <button onclick="resolveConfirm(false)" class="py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50">Cancel</button>
+          <button id="confirm-yes-btn" onclick="resolveConfirm(true)" class="py-2.5 px-4 rounded-xl bg-rose-600 text-white font-semibold text-sm hover:bg-rose-700">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- PIN Lock Screen Overlay -->
+    <div id="pin-lock-screen" class="fixed inset-0 z-50 hidden bg-[#0F294A] text-white flex flex-col items-center justify-between p-6">
+      <div class="mt-10 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mx-auto mb-4 shadow-lg">
+          <i data-lucide="lock" class="w-8 h-8 text-blue-300"></i>
+        </div>
+        <h1 class="font-display font-bold text-2xl">My Hisab Pro</h1>
+        <p id="pin-prompt-text" class="text-sm text-blue-200 mt-1">Enter your 4-digit security PIN</p>
+      </div>
+
+      <!-- PIN Dots -->
+      <div class="flex items-center gap-4 my-6">
+        <div id="pin-dot-0" class="w-4 h-4 rounded-full border-2 border-blue-300 transition-all"></div>
+        <div id="pin-dot-1" class="w-4 h-4 rounded-full border-2 border-blue-300 transition-all"></div>
+        <div id="pin-dot-2" class="w-4 h-4 rounded-full border-2 border-blue-300 transition-all"></div>
+        <div id="pin-dot-3" class="w-4 h-4 rounded-full border-2 border-blue-300 transition-all"></div>
+      </div>
+
+      <!-- Numeric Keypad -->
+      <div class="w-full max-w-xs grid grid-cols-3 gap-3.5 mb-8">
+        <button onclick="enterPinDigit('1')" class="h-16 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-2xl font-display font-bold transition">1</button>
+        <button onclick="enterPinDigit('2')" class="h-16 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-2xl font-display font-bold transition">2</button>
+        <button onclick="enterPinDigit('3')" class="h-16 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-2xl font-display font-bold transition">3</button>
+        <button onclick="enterPinDigit('4')" class="h-16 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-2xl font-display font-bold transition">4</button>
+        <button onclick="enterPinDigit('5')" class="h-16 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-2xl font-display font-bold transition">5</button>
+        <button onclick="enterPinDigit('6')" class="h-16 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-2xl font-display font-bold transition">6</button>
+        <button onclick="enterPinDigit('7')" class="h-16 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-2xl font-display font-bold transition">7</button>
+        <button onclick="enterPinDigit('8')" class="h-16 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-2xl font-display font-bold transition">8</button>
+        <button onclick="enterPinDigit('9')" class="h-16 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-2xl font-display font-bold transition">9</button>
+        <button onclick="clearPinInput()" class="h-16 rounded-2xl bg-white/5 hover:bg-white/15 active:scale-95 text-xs font-semibold uppercase tracking-wider text-blue-200 transition">Clear</button>
+        <button onclick="enterPinDigit('0')" class="h-16 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-2xl font-display font-bold transition">0</button>
+        <button onclick="backspacePin()" class="h-16 rounded-2xl bg-white/5 hover:bg-white/15 active:scale-95 flex items-center justify-center text-blue-200 transition">
+          <i data-lucide="delete" class="w-6 h-6"></i>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /*************************************************************************
+     * MY HISAB PRO — COMPLETE STATE, PERSISTENCE & UTILITY ENGINE
+     *************************************************************************/
+    const STORAGE_KEY = 'my_hisab_pro_db_v1';
+
+    // Default clean empty database (Zero fake financial data)
+    function createEmptyDB() {
+      return {
+        profile: {
+          userName: 'Account Holder',
+          designation: 'Employee / Self-Employed',
+          monthlySalary: 0,
+          workingDaysStandard: 26,
+          savingsTarget: 0
+        },
+        salaries: [],     // { id, type: 'salary'|'overtime'|'bonus'|'advance', amount, date: 'YYYY-MM-DD', notes, monthKey }
+        attendance: {},   // { 'YYYY-MM-DD': 'P'|'A'|'L'|'H'|'W' }
+        kharcha: [],      // { id, amount, category, date: 'YYYY-MM-DD', mode: 'UPI'|'Cash'|'Card'|'Bank', notes }
+        savings: [],      // { id, amount, date: 'YYYY-MM-DD', goal, notes }
+        udhari: [],       // { id, person, type: 'given'|'borrowed', amount, date: 'YYYY-MM-DD', dueDate, remarks, repayments: [{ id, amount, date, notes }] }
+        homeTransfers: [],// { id, member, direction: 'sent'|'received', amount, date: 'YYYY-MM-DD', method: 'UPI'|'Bank Transfer'|'Cash', remarks }
+        security: {
+          pinEnabled: false,
+          pinHash: '',
+          lastBackup: null
+        }
+      };
+    }
+
+    let db = loadDB();
+    let currentRoute = 'dashboard';
+    let selectedMonth = getCurrentMonthKey(); // 'YYYY-MM'
+    let pinBuffer = '';
+    let confirmCallback = null;
+
+    // Filter states for modules
+    let uiFilters = {
+      dashSearch: '',
+      dashDate: '',
+      kharchaSearch: '',
+      kharchaCategory: 'ALL',
+      kharchaFrom: '',
+      kharchaTo: '',
+      udhariTab: 'given',
+      udhariSearch: '',
+      homeMemberFilter: 'ALL',
+      homeSearch: '',
+      reportPeriod: 'monthly', // 'daily' | 'weekly' | 'monthly'
+      reportDate: getTodayISO()
+    };
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createEmptyDB();
+        const parsed = JSON.parse(raw);
+        const base = createEmptyDB();
+        return {
+          ...base,
+          ...parsed,
+          profile: { ...base.profile, ...(parsed.profile || {}) },
+          security: { ...base.security, ...(parsed.security || {}) }
+        };
+      } catch (e) {
+        console.error('Database load error:', e);
+        return createEmptyDB();
+      }
+    }
+
+    function saveDB() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {
+        showToast('Storage limit warning! Please export a backup.', 'error');
+      }
+    }
+
+    /*************************************************************************
+     * FORMATTING & VALIDATION HELPERS (INR ₹ & STRICT DD-MM-YYYY)
+     *************************************************************************/
+    function formatINR(num) {
+      const val = Number(num) || 0;
+      return '₹' + val.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatINRCompact(num) {
+      const val = Number(num) || 0;
+      return '₹' + val.toLocaleString('en-IN', {
+        minimumFractionDigits: val % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // Internal storage uses YYYY-MM-DD for accurate sorting & native input[type=date],
+    // while ALL UI displays, reports, CSVs, and slips render strictly DD-MM-YYYY.
+    function formatDateDDMMYYYY(isoDate) {
+      if (!isoDate) return '-';
+      const parts = String(isoDate).split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+
+    function getTodayISO() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getCurrentMonthKey() {
+      return getTodayISO().slice(0, 7);
+    }
+
+    function formatMonthLabel(monthKey) {
+      if (!monthKey) return '';
+      const [y, m] = monthKey.split('-');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${months[parseInt(m, 10) - 1] || m}-${y}`;
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function validateAmount(val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) return null;
+      return Math.round(num * 100) / 100;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : type === 'warning' ? 'bg-amber-600' : 'bg-[#0F294A]';
+      el.className = `${bg} text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center justify-between gap-2 fade-in pointer-events-auto`;
+      el.innerHTML = `<span>${escapeHTML(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
+
+    function askConfirm(title, message, yesLabel = 'Delete') {
+      return new Promise((resolve) => {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        document.getElementById('confirm-yes-btn').textContent = yesLabel;
+        const dialog = document.getElementById('confirm-dialog');
+        dialog.classList.remove('hidden');
+        dialog.classList.add('flex');
+        confirmCallback = resolve;
+      });
+    }
+
+    function resolveConfirm(result) {
+      const dialog = document.getElementById('confirm-dialog');
+      dialog.classList.add('hidden');
+      dialog.classList.remove('flex');
+      if (confirmCallback) {
+        confirmCallback(result);
+        confirmCallback = null;
+      }
+    }
+
+    /*************************************************************************
+     * FINANCIAL CALCULATION ENGINE (REAL-TIME CROSS-MODULE SYNC)
+     *************************************************************************/
+    function getAttendanceStats(monthKey) {
+      const [yStr, mStr] = monthKey.split('-');
+      const year = parseInt(yStr, 10);
+      const month = parseInt(mStr, 10);
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      let present = 0;
+      let absent = 0;
+      let leave = 0;
+      let halfDay = 0;
+      let holiday = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${yStr}-${mStr}-${String(d).padStart(2, '0')}`;
+        const status = db.attendance[iso];
+        if (status === 'P') present++;
+        else if (status === 'A') absent++;
+        else if (status === 'L') leave++;
+        else if (status === 'H') halfDay++;
+        else if (status === 'W') holiday++;
+      }
+
+      const workingDaysStd = Number(db.profile.workingDaysStandard) || 26;
+      const monthlyBase = Number(db.profile.monthlySalary) || 0;
+      const dailyRate = workingDaysStd > 0 ? monthlyBase / workingDaysStd : 0;
+      const payableDays = present + leave + (halfDay * 0.5);
+      const estimatedEarned = Math.round(payableDays * dailyRate * 100) / 100;
+
+      return {
+        daysInMonth,
+        present,
+        absent,
+        leave,
+        halfDay,
+        holiday,
+        workingDaysStd,
+        monthlyBase,
+        dailyRate,
+        payableDays,
+        estimatedEarned
+      };
+    }
+
+    function getFinancialSummary(monthKey) {
+      // 1. All-time inflows & outflows for Total Available Balance
+      let totalSalaryCredits = 0; // salary + overtime + bonus
+      let totalAdvancesTaken = 0;
+      db.salaries.forEach(s => {
+        if (s.type === 'advance') totalAdvancesTaken += s.amount;
+        else totalSalaryCredits += s.amount;
+      });
+
+      const totalKharchaAll = db.kharcha.reduce((acc, k) => acc + k.amount, 0);
+      const totalSavingsAll = db.savings.reduce((acc, s) => acc + s.amount, 0);
+
+      let homeReceivedAll = 0;
+      let homeSentAll = 0;
+      db.homeTransfers.forEach(h => {
+        if (h.direction === 'received') homeReceivedAll += h.amount;
+        else homeSentAll += h.amount;
+      });
+
+      let udhariGivenAll = 0;
+      let udhariBorrowedAll = 0;
+      let udhariRepaidToMeAll = 0;
+      let udhariRepaidByMeAll = 0;
+      let udhariPendingReceivable = 0;
+      let udhariPendingPayable = 0;
+
+      db.udhari.forEach(u => {
+        const repaid = (u.repayments || []).reduce((sum, r) => sum + r.amount, 0);
+        const remaining = Math.max(0, u.amount - repaid);
+        if (u.type === 'given') {
+          udhariGivenAll += u.amount;
+          udhariRepaidToMeAll += repaid;
+          udhariPendingReceivable += remaining;
+        } else {
+          udhariBorrowedAll += u.amount;
+          udhariRepaidByMeAll += repaid;
+          udhariPendingPayable += remaining;
+        }
+      });
+
+      // Total Available Balance formula:
+      // Cash inflows: Salary Credits + Advances Taken + Home Received + Udhari Borrowed + Udhari Repayments Collected
+      // Cash outflows: Daily Kharcha + Daily Savings + Home Sent + Udhari Given + Udhari Repayments Paid
+      const availableBalance =
+        (totalSalaryCredits + totalAdvancesTaken + homeReceivedAll + udhariBorrowedAll + udhariRepaidToMeAll) -
+        (totalKharchaAll + totalSavingsAll + homeSentAll + udhariGivenAll + udhariRepaidByMeAll);
+
+      // 2. Selected Month Metrics
+      const monthSalaries = db.salaries.filter(s => s.date.startsWith(monthKey));
+      const monthSalaryCredited = monthSalaries
+        .filter(s => s.type !== 'advance')
+        .reduce((acc, s) => acc + s.amount, 0);
+      const monthAdvance = monthSalaries
+        .filter(s => s.type === 'advance')
+        .reduce((acc, s) => acc + s.amount, 0);
+
+      const attStats = getAttendanceStats(monthKey);
+      // Monthly Income displays credited salary/overtime/bonus for that month
+      const monthlyIncome = monthSalaryCredited;
+
+      const monthKharcha = db.kharcha
+        .filter(k => k.date.startsWith(monthKey))
+        .reduce((acc, k) => acc + k.amount, 0);
+
+      const monthSavings = db.savings
+        .filter(s => s.date.startsWith(monthKey))
+        .reduce((acc, s) => acc + s.amount, 0);
+
+      const monthHomeSent = db.homeTransfers
+        .filter(h => h.date.startsWith(monthKey) && h.direction === 'sent')
+        .reduce((acc, h) => acc + h.amount, 0);
+
+      const monthHomeReceived = db.homeTransfers
+        .filter(h => h.date.startsWith(monthKey) && h.direction === 'received')
+        .reduce((acc, h) => acc + h.amount, 0);
+
+      return {
+        availableBalance,
+        monthlyIncome,
+        monthAdvance,
+        attStats,
+        monthKharcha,
+        totalKharchaAll,
+        monthSavings,
+        totalSavingsAll,
+        monthHomeSent,
+        monthHomeReceived,
+        homeSentAll,
+        homeReceivedAll,
+        udhariPendingReceivable,
+        udhariPendingPayable,
+        netUdhari: udhariPendingReceivable - udhariPendingPayable
+      };
+    }
+
+    /*************************************************************************
+     * NAVIGATION, MONTH PICKER & DRAWER CONTROLS
+     *************************************************************************/
+    function populateMonthDropdown() {
+      const select = document.getElementById('global-month-filter');
+      const monthsSet = new Set([getCurrentMonthKey(), selectedMonth]);
+
+      // Add 12 months around current date
+      const now = new Date();
+      for (let i = -6; i <= 3; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+        const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        monthsSet.add(mk);
+      }
+
+      // Add any month present in stored data
+      [...db.salaries, ...db.kharcha, ...db.savings, ...db.udhari, ...db.homeTransfers].forEach(item => {
+        if (item.date && item.date.length >= 7) monthsSet.add(item.date.slice(0, 7));
+      });
+      Object.keys(db.attendance).forEach(k => monthsSet.add(k.slice(0, 7)));
+
+      const sorted = Array.from(monthsSet).sort().reverse();
+      select.innerHTML = sorted
+        .map(mk => `<option value="${mk}" class="text-slate-900" ${mk === selectedMonth ? 'selected' : ''}>${formatMonthLabel(mk)}</option>`)
+        .join('');
+    }
+
+    function changeGlobalMonth(mk) {
+      selectedMonth = mk;
+      renderCurrentRoute();
+    }
+
+    function navigateTo(route) {
+      currentRoute = route;
+      // Update active nav tab
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const target = btn.getAttribute('data-nav');
+        if (target === route || (target === 'more' && !['dashboard', 'kharcha', 'salary', 'udhari'].includes(route))) {
+          btn.classList.add('text-[#1D4ED8]', 'bg-blue-50/80');
+          btn.classList.remove('text-slate-500');
+        } else {
+          btn.classList.remove('text-[#1D4ED8]', 'bg-blue-50/80');
+          btn.classList.add('text-slate-500');
+        }
+      });
+
+      const subtitles = {
+        dashboard: 'Personal Finance Overview',
+        salary: 'Salary & Payroll Slip',
+        attendance: '26-Day Attendance Tracker',
+        kharcha: 'Daily Expense Ledger',
+        savings: 'Goal & Savings Tracker',
+        udhari: 'Lending & Borrowing Khata',
+        home: 'Family Money Transfers',
+        reports: 'Analytics, PDF & Excel',
+        security: 'PIN Lock & Local Backup'
+      };
+      document.getElementById('header-subtitle').textContent = subtitles[route] || 'Personal Finance';
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderCurrentRoute();
+    }
+
+    function toggleDrawer(open) {
+      const drawer = document.getElementById('module-drawer');
+      if (open) {
+        drawer.classList.remove('hidden');
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+
+    function openModal(htmlContent) {
+      const modal = document.getElementById('app-modal');
+      const box = document.getElementById('app-modal-box');
+      box.innerHTML = htmlContent;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('app-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderCurrentRoute() {
+      populateMonthDropdown();
+      updateLockButtonVisibility();
+      const container = document.getElementById('main-content');
+      container.classList.remove('fade-in');
+      void container.offsetWidth;
+      container.classList.add('fade-in');
+
+      switch (currentRoute) {
+        case 'dashboard': renderDashboard(container); break;
+        case 'salary': renderSalaryModule(container); break;
+        case 'attendance': renderAttendanceModule(container); break;
+        case 'kharcha': renderKharchaModule(container); break;
+        case 'savings': renderSavingsModule(container); break;
+        case 'udhari': renderUdhariModule(container); break;
+        case 'home': renderHomeModule(container); break;
+        case 'reports': renderReportsModule(container); break;
+        case 'security': renderSecurityModule(container); break;
+        default: renderDashboard(container);
+      }
+      lucide.createIcons();
+    }
+
+    /*************************************************************************
+     * MODULE 0: MAIN DASHBOARD
+     *************************************************************************/
+    function renderDashboard(container) {
+      const summary = getFinancialSummary(selectedMonth);
+      const balancePositive = summary.availableBalance >= 0;
+
+      // Build unified recent activity feed across all modules
+      const allActivities = [];
+      db.salaries.forEach(s => {
+        const labels = { salary: 'Salary Credited', overtime: 'Overtime Pay', bonus: 'Bonus Received', advance: 'Salary Advance' };
+        allActivities.push({
+          id: s.id,
+          module: 'Salary',
+          title: labels[s.type] || 'Salary Entry',
+          subtitle: s.notes || formatMonthLabel(s.date.slice(0, 7)),
+          amount: s.amount,
+          isCredit: true,
+          date: s.date,
+          route: 'salary'
+        });
+      });
+      db.kharcha.forEach(k => {
+        allActivities.push({
+          id: k.id,
+          module: 'Kharcha',
+          title: k.category,
+          subtitle: k.notes || k.mode,
+          amount: k.amount,
+          isCredit: false,
+          date: k.date,
+          route: 'kharcha'
+        });
+      });
+      db.savings.forEach(s => {
+        allActivities.push({
+          id: s.id,
+          module: 'Savings',
+          title: s.goal || 'Daily Savings',
+          subtitle: s.notes || 'Saved to Reserve',
+          amount: s.amount,
+          isCredit: false,
+          badgeColor: 'text-teal-700 bg-teal-50',
+          date: s.date,
+          route: 'savings'
+        });
+      });
+      db.udhari.forEach(u => {
+        allActivities.push({
+          id: u.id,
+          module: 'Udhari',
+          title: `${u.type === 'given' ? 'Given to' : 'Borrowed from'} ${u.person}`,
+          subtitle: u.remarks || (u.type === 'given' ? 'Receivable' : 'Payable'),
+          amount: u.amount,
+          isCredit: u.type === 'borrowed',
+          date: u.date,
+          route: 'udhari'
+        });
+      });
+      db.homeTransfers.forEach(h => {
+        allActivities.push({
+          id: h.id,
+          module: 'Home',
+          title: `${h.direction === 'sent' ? 'Sent to' : 'Received from'} ${h.member}`,
+          subtitle: `${h.method}${h.remarks ? ' • ' + h.remarks : ''}`,
+          amount: h.amount,
+          isCredit: h.direction === 'received',
+          date: h.date,
+          route: 'home'
+        });
+      });
+
+      // Sort newest date first
+      allActivities.sort((a, b) => b.date.localeCompare(a.date));
+
+      // Apply dashboard search & date filters
+      const filteredActivities = allActivities.filter(item => {
+        const matchesQuery = !uiFilters.dashSearch ||
+          item.title.toLowerCase().includes(uiFilters.dashSearch.toLowerCase()) ||
+          item.subtitle.toLowerCase().includes(uiFilters.dashSearch.toLowerCase()) ||
+          item.module.toLowerCase().includes(uiFilters.dashSearch.toLowerCase());
+        const matchesDate = !uiFilters.dashDate || item.date === uiFilters.dashDate;
+        return matchesQuery && matchesDate;
+      });
+
+      const quickModules = [
+        { id: 'salary', label: 'Salary', icon: 'indian-rupee', bg: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
+        { id: 'attendance', label: 'Attendance', icon: 'calendar-check', bg: 'bg-indigo-50 text-indigo-700 border-indigo-100' },
+        { id: 'kharcha', label: 'Kharcha', icon: 'receipt', bg: 'bg-rose-50 text-rose-700 border-rose-100' },
+        { id: 'savings', label: 'Savings', icon: 'piggy-bank', bg: 'bg-teal-50 text-teal-700 border-teal-100' },
+        { id: 'udhari', label: 'Udhari', icon: 'hand-coins', bg: 'bg-amber-50 text-amber-700 border-amber-100' },
+        { id: 'home', label: 'Home Money', icon: 'home', bg: 'bg-sky-50 text-sky-700 border-sky-100' },
+        { id: 'reports', label: 'Reports', icon: 'bar-chart-3', bg: 'bg-purple-50 text-purple-700 border-purple-100' },
+        { id: 'security', label: 'Backup/PIN', icon: 'shield-check', bg: 'bg-slate-100 text-slate-700 border-slate-200' }
+      ];
+
+      container.innerHTML = `
+        <!-- Hero Card: Total Available Balance -->
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F294A] via-[#163B6B] to-[#1D4ED8] text-white p-5 shadow-lg">
+          <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/5 pointer-events-none"></div>
+          <div class="absolute -left-10 -bottom-12 w-40 h-40 rounded-full bg-blue-400/10 pointer-events-none"></div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-blue-200 uppercase tracking-wider">Total Available Balance</span>
+            <span class="text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full font-medium text-blue-100">
+              ${formatMonthLabel(selectedMonth)}
+            </span>
+          </div>
+
+          <div class="mt-2 flex items-baseline gap-2">
+            <h2 class="font-display font-extrabold text-3xl sm:text-4xl tabular-nums tracking-tight ${balancePositive ? 'text-white' : 'text-rose-200'}">
+              ${formatINR(summary.availableBalance)}
+            </h2>
+          </div>
+
+          <div class="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-3 gap-2 text-xs">
+            <div>
+              <span class="text-blue-200 block text-[11px]">Est. Earned (${summary.attStats.payableDays}d)</span>
+              <span class="font-semibold tabular-nums text-white">${formatINRCompact(summary.attStats.estimatedEarned)}</span>
+            </div>
+            <div>
+              <span class="text-blue-200 block text-[11px]">To Receive</span>
+              <span class="font-semibold tabular-nums text-emerald-300">+${formatINRCompact(summary.udhariPendingReceivable)}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-blue-200 block text-[11px]">To Pay</span>
+              <span class="font-semibold tabular-nums text-amber-300">-${formatINRCompact(summary.udhariPendingPayable)}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5 Core Metric Summary Cards -->
+        <section class="grid grid-cols-2 gap-3">
+          <!-- 1. Monthly Income -->
+          <div onclick="navigateTo('salary')" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Monthly Income</span>
+              <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p class="font-display font-bold text-lg text-slate-900 tabular-nums">${formatINRCompact(summary.monthlyIncome)}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Credited in ${formatMonthLabel(selectedMonth)}</p>
+          </div>
+
+          <!-- 2. Total Expenses -->
+          <div onclick="navigateTo('kharcha')" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Total Expenses</span>
+              <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p class="font-display font-bold text-lg text-rose-600 tabular-nums">${formatINRCompact(summary.monthKharcha)}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Daily Kharcha (${formatMonthLabel(selectedMonth)})</p>
+          </div>
+
+          <!-- 3. Total Savings -->
+          <div onclick="navigateTo('savings')" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Total Savings</span>
+              <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                <i data-lucide="piggy-bank" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p class="font-display font-bold text-lg text-teal-700 tabular-nums">${formatINRCompact(summary.totalSavingsAll)}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">This month: ${formatINRCompact(summary.monthSavings)}</p>
+          </div>
+
+          <!-- 4. Total Home Transfers -->
+          <div onclick="navigateTo('home')" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500">Home Transfers</span>
+              <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                <i data-lucide="home" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p class="font-display font-bold text-lg text-slate-900 tabular-nums">${formatINRCompact(summary.monthHomeSent)}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Sent (${formatMonthLabel(selectedMonth)})</p>
+          </div>
+
+          <!-- 5. Total Udhari (Full width 2-col card) -->
+          <div onclick="navigateTo('udhari')" class="col-span-2 bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs active:scale-[0.99] transition cursor-pointer flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Total Udhari (Net Balance)</span>
+              </div>
+              <p class="font-display font-bold text-lg tabular-nums mt-1 ${summary.netUdhari >= 0 ? 'text-emerald-700' : 'text-amber-600'}">
+                ${summary.netUdhari >= 0 ? '+' : ''}${formatINR(summary.netUdhari)}
+              </p>
+              <div class="flex items-center gap-3 mt-1 text-[11px]">
+                <span class="text-emerald-600 font-medium">Receivable: ${formatINRCompact(summary.udhariPendingReceivable)}</span>
+                <span class="text-slate-300">|</span>
+                <span class="text-amber-600 font-medium">Payable: ${formatINRCompact(summary.udhariPendingPayable)}</span>
+              </div>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <i data-lucide="hand-coins" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Action Grid for All 8 Modules -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-sm text-slate-900">Quick Modules</h3>
+            <span class="text-[11px] text-slate-400">Tap to manage</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2.5">
+            ${quickModules.map(m => `
+              <button onclick="navigateTo('${m.id}')" class="flex flex-col items-center justify-center p-2.5 rounded-2xl border ${m.bg} hover:opacity-90 active:scale-95 transition">
+                <i data-lucide="${m.icon}" class="w-5 h-5 mb-1.5"></i>
+                <span class="text-[11px] font-semibold text-center leading-tight">${m.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Unified Recent Transactions with Search & Date Filter -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-sm text-slate-900">Recent Transactions</h3>
+            <span class="text-xs font-medium text-slate-500">${filteredActivities.length} records</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+            <div class="sm:col-span-2 relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" placeholder="Search module, category, person..." value="${escapeHTML(uiFilters.dashSearch)}"
+                oninput="uiFilters.dashSearch = this.value; renderCurrentRoute();"
+                class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+            </div>
+            <div class="relative flex items-center gap-1">
+              <input type="date" value="${uiFilters.dashDate}"
+                onchange="uiFilters.dashDate = this.value; renderCurrentRoute();"
+                class="w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+              ${uiFilters.dashDate ? `<button onclick="uiFilters.dashDate=''; renderCurrentRoute();" class="p-2 text-slate-400 hover:text-rose-600"><i data-lucide="x" class="w-4 h-4"></i></button>` : ''}
+            </div>
+          </div>
+
+          ${filteredActivities.length === 0 ? `
+            <div class="text-center py-8 px-4 border-2 border-dashed border-slate-200 rounded-2xl">
+              <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2.5">
+                <i data-lucide="folder-plus" class="w-6 h-6"></i>
+              </div>
+              <p class="font-display font-bold text-sm text-slate-800">No Transactions Yet</p>
+              <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">Your ledger is clean and ready. Tap any module above (like Salary or Daily Kharcha) to add your first entry.</p>
+              <div class="flex justify-center gap-2 mt-4">
+                <button onclick="navigateTo('salary')" class="px-3.5 py-2 rounded-xl bg-[#0F294A] text-white text-xs font-semibold">+ Add Salary</button>
+                <button onclick="navigateTo('kharcha')" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">+ Add Kharcha</button>
+              </div>
+            </div>
+          ` : `
+            <div class="divide-y divide-slate-100">
+              ${filteredActivities.slice(0, 15).map(item => `
+                <div onclick="navigateTo('${item.route}')" class="py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 rounded-xl px-1.5 cursor-pointer transition">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${item.module}</span>
+                      <p class="font-semibold text-sm text-slate-900 truncate">${escapeHTML(item.title)}</p>
+                    </div>
+                    <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHTML(item.subtitle)} • ${formatDateDDMMYYYY(item.date)}</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="font-display font-bold text-sm tabular-nums ${item.isCredit ? 'text-emerald-600' : 'text-rose-600'}">
+                      ${item.isCredit ? '+' : '-'}${formatINRCompact(item.amount)}
+                    </p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    /*************************************************************************
+     * MODULE 1: SALARY MANAGEMENT & SALARY SLIP
+     *************************************************************************/
+    function renderSalaryModule(container) {
+      const att = getAttendanceStats(selectedMonth);
+      const monthEntries = db.salaries
+        .filter(s => s.date.startsWith(selectedMonth))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const creditedSalary = monthEntries.filter(s => s.type === 'salary').reduce((a, b) => a + b.amount, 0);
+      const overtimeTotal = monthEntries.filter(s => s.type === 'overtime').reduce((a, b) => a + b.amount, 0);
+      const bonusTotal = monthEntries.filter(s => s.type === 'bonus').reduce((a, b) => a + b.amount, 0);
+      const advanceTotal = monthEntries.filter(s => s.type === 'advance').reduce((a, b) => a + b.amount, 0);
+
+      const slipBasic = creditedSalary > 0 ? creditedSalary : att.estimatedEarned;
+      const slipNetPayable = Math.max(0, slipBasic + overtimeTotal + bonusTotal - advanceTotal);
+
+      container.innerHTML = `
+        <!-- Salary Profile / Rate Configuration Card -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="font-display font-bold text-base text-slate-900">Salary Configuration</h2>
+              <p class="text-xs text-slate-500">Linked with 26-day Attendance calculation</p>
+            </div>
+            <button onclick="openSalaryProfileModal()" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100">
+              Edit Rate
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <div>
+              <span class="text-[11px] text-slate-500 block">Monthly Salary</span>
+              <span class="font-display font-bold text-sm text-slate-900 tabular-nums">${formatINRCompact(att.monthlyBase)}</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-500 block">Daily Rate (÷26)</span>
+              <span class="font-display font-bold text-sm text-blue-700 tabular-nums">${formatINR(att.dailyRate)}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[11px] text-slate-500 block">Earned (${att.payableDays}d)</span>
+              <span class="font-display font-bold text-sm text-emerald-700 tabular-nums">${formatINRCompact(att.estimatedEarned)}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="openSalaryEntryModal()" class="py-3 px-4 rounded-2xl bg-[#0F294A] text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Add Salary / Bonus / Adv.</span>
+          </button>
+          <button onclick="openSalarySlipModal()" class="py-3 px-4 rounded-2xl bg-blue-600 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>View Salary Slip</span>
+          </button>
+        </div>
+
+        <!-- Monthly Salary Breakdown Summary -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-white p-3 rounded-2xl border border-slate-200">
+            <span class="text-[11px] text-slate-500">Salary Credited</span>
+            <p class="font-display font-bold text-sm text-emerald-700 tabular-nums mt-0.5">${formatINRCompact(creditedSalary)}</p>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-slate-200">
+            <span class="text-[11px] text-slate-500">Overtime + Bonus</span>
+            <p class="font-display font-bold text-sm text-blue-700 tabular-nums mt-0.5">${formatINRCompact(overtimeTotal + bonusTotal)}</p>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-slate-200">
+            <span class="text-[11px] text-slate-500">Advance Taken</span>
+            <p class="font-display font-bold text-sm text-amber-600 tabular-nums mt-0.5">${formatINRCompact(advanceTotal)}</p>
+          </div>
+          <div class="bg-white p-3 rounded-2xl border border-slate-200">
+            <span class="text-[11px] text-slate-500">Net Slip Payable</span>
+            <p class="font-display font-bold text-sm text-slate-900 tabular-nums mt-0.5">${formatINRCompact(slipNetPayable)}</p>
+          </div>
+        </section>
+
+        <!-- Salary Payment History -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <h3 class="font-display font-bold text-sm text-slate-900 mb-3">Salary & Advance History (${formatMonthLabel(selectedMonth)})</h3>
+          ${monthEntries.length === 0 ? `
+            <div class="text-center py-7 border-2 border-dashed border-slate-200 rounded-2xl">
+              <p class="text-xs font-semibold text-slate-600">No salary records for ${formatMonthLabel(selectedMonth)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Record monthly salary credit, overtime, bonus, or salary advance.</p>
+            </div>
+          ` : `
+            <div class="divide-y divide-slate-100">
+              ${monthEntries.map(s => {
+                const badgeMap = {
+                  salary: 'bg-emerald-50 text-emerald-700',
+                  overtime: 'bg-blue-50 text-blue-700',
+                  bonus: 'bg-purple-50 text-purple-700',
+                  advance: 'bg-amber-50 text-amber-700'
+                };
+                return `
+                  <div class="py-3 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${badgeMap[s.type] || 'bg-slate-100 text-slate-700'}">${s.type}</span>
+                        <span class="text-xs text-slate-500">${formatDateDDMMYYYY(s.date)}</span>
+                      </div>
+                      <p class="text-xs text-slate-700 font-medium mt-1">${escapeHTML(s.notes || 'Salary transaction')}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-display font-bold text-sm tabular-nums text-slate-900">${formatINR(s.amount)}</span>
+                      <button onclick="openSalaryEntryModal('${s.id}')" class="p-1.5 text-slate-400 hover:text-blue-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                      <button onclick="deleteSalaryEntry('${s.id}')" class="p-1.5 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function openSalaryProfileModal() {
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="font-display font-bold text-base text-slate-900">Salary & Profile Settings</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="saveSalaryProfile(event)" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Employee / Your Name</label>
+            <input type="text" id="prof-name" required value="${escapeHTML(db.profile.userName)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Designation / Role</label>
+            <input type="text" id="prof-role" value="${escapeHTML(db.profile.designation)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Monthly Base Salary (₹)</label>
+              <input type="number" step="0.01" min="0" id="prof-salary" required value="${db.profile.monthlySalary || ''}" placeholder="0.00" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Working Days / Month</label>
+              <input type="number" min="1" max="31" id="prof-days" required value="${db.profile.workingDaysStandard || 26}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#0F294A] text-white font-semibold text-sm hover:bg-blue-900 transition">Save Salary Profile</button>
+        </form>
+      `);
+    }
+
+    function saveSalaryProfile(e) {
+      e.preventDefault();
+      const name = document.getElementById('prof-name').value.trim();
+      const role = document.getElementById('prof-role').value.trim();
+      const sal = parseFloat(document.getElementById('prof-salary').value) || 0;
+      const days = parseInt(document.getElementById('prof-days').value, 10) || 26;
+      if (sal < 0) {
+        showToast('Salary cannot be negative', 'error');
+        return;
+      }
+      db.profile.userName = name || 'Account Holder';
+      db.profile.designation = role || 'Employee';
+      db.profile.monthlySalary = Math.round(sal * 100) / 100;
+      db.profile.workingDaysStandard = days;
+      saveDB();
+      closeModal();
+      showToast('Salary profile updated');
+      renderCurrentRoute();
+    }
+
+    function openSalaryEntryModal(editId = null) {
+      const existing = editId ? db.salaries.find(s => s.id === editId) : null;
+      const defaultDate = existing ? existing.date : `${selectedMonth}-${getTodayISO().slice(8, 10)}`;
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="font-display font-bold text-base text-slate-900">${existing ? 'Edit Salary Record' : 'Add Salary / Overtime / Advance'}</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="saveSalaryEntry(event, '${editId || ''}')" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Entry Type</label>
+            <select id="sal-type" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600">
+              <option value="salary" ${existing?.type === 'salary' ? 'selected' : ''}>Monthly / Daily Salary Credited</option>
+              <option value="overtime" ${existing?.type === 'overtime' ? 'selected' : ''}>Overtime Payment</option>
+              <option value="bonus" ${existing?.type === 'bonus' ? 'selected' : ''}>Bonus / Incentive</option>
+              <option value="advance" ${existing?.type === 'advance' ? 'selected' : ''}>Salary Advance Taken</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹)</label>
+              <input type="number" step="0.01" min="0.01" id="sal-amount" required value="${existing ? existing.amount : ''}" placeholder="0.00" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Date (DD-MM-YYYY)</label>
+              <input type="date" id="sal-date" required value="${defaultDate}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks / Notes</label>
+            <input type="text" id="sal-notes" value="${escapeHTML(existing?.notes || '')}" placeholder="e.g., Bank transfer, 8 hrs overtime..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#0F294A] text-white font-semibold text-sm hover:bg-blue-900 transition">
+            ${existing ? 'Update Record' : 'Save Record'}
+          </button>
+        </form>
+      `);
+    }
+
+    function saveSalaryEntry(e, editId) {
+      e.preventDefault();
+      const type = document.getElementById('sal-type').value;
+      const amount = validateAmount(document.getElementById('sal-amount').value);
+      const date = document.getElementById('sal-date').value;
+      const notes = document.getElementById('sal-notes').value.trim();
+
+      if (!amount) {
+        showToast('Enter a valid amount greater than ₹0', 'error');
+        return;
+      }
+
+      // Duplicate detection
+      const isDuplicate = db.salaries.some(s =>
+        s.id !== editId && s.type === type && s.amount === amount && s.date === date && (s.notes || '') === notes
+      );
+      if (isDuplicate) {
+        showToast('Duplicate salary entry detected for same date & amount!', 'warning');
+        return;
+      }
+
+      if (editId) {
+        const idx = db.salaries.findIndex(s => s.id === editId);
+        if (idx !== -1) db.salaries[idx] = { ...db.salaries[idx], type, amount, date, notes };
+        showToast('Salary entry updated');
+      } else {
+        db.salaries.push({ id: generateId(), type, amount, date, notes });
+        showToast('Salary entry saved');
+      }
+
+      saveDB();
+      closeModal();
+      renderCurrentRoute();
+    }
+
+    async function deleteSalaryEntry(id) {
+      const ok = await askConfirm('Delete Salary Record', 'This will recalculate your available balance and salary slip.');
+      if (!ok) return;
+      db.salaries = db.salaries.filter(s => s.id !== id);
+      saveDB();
+      showToast('Record deleted');
+      renderCurrentRoute();
+    }
+
+    function openSalarySlipModal() {
+      const att = getAttendanceStats(selectedMonth);
+      const monthEntries = db.salaries.filter(s => s.date.startsWith(selectedMonth));
+      const creditedSalary = monthEntries.filter(s => s.type === 'salary').reduce((a, b) => a + b.amount, 0);
+      const overtimeTotal = monthEntries.filter(s => s.type === 'overtime').reduce((a, b) => a + b.amount, 0);
+      const bonusTotal = monthEntries.filter(s => s.type === 'bonus').reduce((a, b) => a + b.amount, 0);
+      const advanceTotal = monthEntries.filter(s => s.type === 'advance').reduce((a, b) => a + b.amount, 0);
+
+      const basicEarned = creditedSalary > 0 ? creditedSalary : att.estimatedEarned;
+      const grossEarnings = basicEarned + overtimeTotal + bonusTotal;
+      const netPayable = Math.max(0, grossEarnings - advanceTotal);
+
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 no-print">
+          <h3 class="font-display font-bold text-base text-slate-900">Monthly Salary Slip</h3>
+          <div class="flex items-center gap-2">
+            <button onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print / PDF
+            </button>
+            <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+        </div>
+
+        <div id="print-area" class="mt-4 border border-slate-200 rounded-2xl p-4 bg-white text-slate-900">
+          <div class="bg-[#0F294A] text-white p-4 rounded-xl flex items-center justify-between">
+            <div>
+              <h4 class="font-display font-bold text-base">MY HISAB PRO</h4>
+              <p class="text-[11px] text-blue-200">Official Monthly Salary Statement</p>
+            </div>
+            <div class="text-right">
+              <span class="text-xs font-bold bg-white/15 px-2.5 py-1 rounded-lg">${formatMonthLabel(selectedMonth)}</span>
+              <p class="text-[10px] text-blue-200 mt-1">Generated: ${formatDateDDMMYYYY(getTodayISO())}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs mt-4 pb-3 border-b border-slate-200">
+            <div>
+              <span class="text-slate-400 block">Employee Name</span>
+              <span class="font-bold text-slate-900">${escapeHTML(db.profile.userName)}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-400 block">Designation</span>
+              <span class="font-semibold text-slate-700">${escapeHTML(db.profile.designation)}</span>
+            </div>
+            <div class="mt-1">
+              <span class="text-slate-400 block">Payable Days (Std: ${att.workingDaysStd}d)</span>
+              <span class="font-semibold text-slate-800">${att.payableDays} Days (P:${att.present}, L:${att.leave}, H:${att.halfDay})</span>
+            </div>
+            <div class="text-right mt-1">
+              <span class="text-slate-400 block">Daily Wage Rate</span>
+              <span class="font-semibold text-slate-800">${formatINR(att.dailyRate)}</span>
+            </div>
+          </div>
+
+          <div class="mt-3 space-y-2 text-xs">
+            <div class="flex justify-between py-1">
+              <span class="text-slate-600">Basic Salary ${creditedSalary > 0 ? '(Credited)' : '(Attendance Pro-Rata)'}</span>
+              <span class="font-semibold tabular-nums">${formatINR(basicEarned)}</span>
+            </div>
+            <div class="flex justify-between py-1">
+              <span class="text-slate-600">Overtime Earnings</span>
+              <span class="font-semibold tabular-nums">${formatINR(overtimeTotal)}</span>
+            </div>
+            <div class="flex justify-between py-1">
+              <span class="text-slate-600">Bonus / Incentives</span>
+              <span class="font-semibold tabular-nums">${formatINR(bonusTotal)}</span>
+            </div>
+            <div class="flex justify-between py-1.5 border-t border-slate-100 font-bold text-slate-800">
+              <span>Gross Earnings</span>
+              <span class="tabular-nums">${formatINR(grossEarnings)}</span>
+            </div>
+            <div class="flex justify-between py-1 text-rose-600">
+              <span>Less: Salary Advance Deducted</span>
+              <span class="font-semibold tabular-nums">-${formatINR(advanceTotal)}</span>
+            </div>
+          </div>
+
+          <div class="mt-3 p-3.5 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-between">
+            <span class="font-display font-bold text-sm text-[#0F294A]">NET PAYABLE SALARY</span>
+            <span class="font-display font-extrabold text-lg text-[#1D4ED8] tabular-nums">${formatINR(netPayable)}</span>
+          </div>
+        </div>
+      `);
+    }
+
+    /*************************************************************************
+     * MODULE 2: ATTENDANCE (26 WORKING DAYS CALCULATION)
+     *************************************************************************/
+    function renderAttendanceModule(container) {
+      const stats = getAttendanceStats(selectedMonth);
+      const [yStr, mStr] = selectedMonth.split('-');
+      const firstDayWeekday = new Date(parseInt(yStr, 10), parseInt(mStr, 10) - 1, 1).getDay();
+
+      const statusConfig = {
+        P: { label: 'Present', short: 'P', bg: 'bg-emerald-500 text-white border-emerald-600' },
+        A: { label: 'Absent', short: 'A', bg: 'bg-rose-500 text-white border-rose-600' },
+        L: { label: 'Paid Leave', short: 'L', bg: 'bg-blue-600 text-white border-blue-700' },
+        H: { label: 'Half Day', short: 'H', bg: 'bg-amber-500 text-white border-amber-600' },
+        W: { label: 'Week Off', short: 'W', bg: 'bg-slate-400 text-white border-slate-500' }
+      };
+
+      let dayCells = '';
+      for (let b = 0; b < firstDayWeekday; b++) {
+        dayCells += `<div class="h-12"></div>`;
+      }
+      for (let d = 1; d <= stats.daysInMonth; d++) {
+        const iso = `${yStr}-${mStr}-${String(d).padStart(2, '0')}`;
+        const st = db.attendance[iso];
+        const cfg = st ? statusConfig[st] : null;
+        dayCells += `
+          <button onclick="cycleAttendanceDay('${iso}')"
+            class="h-12 rounded-xl border flex flex-col items-center justify-center transition active:scale-90 ${cfg ? cfg.bg : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-blue-50'}">
+            <span class="text-xs font-bold leading-none">${d}</span>
+            <span class="text-[10px] font-extrabold mt-1">${cfg ? cfg.short : '•'}</span>
+          </button>
+        `;
+      }
+
+      container.innerHTML = `
+        <!-- Monthly Attendance Summary Cards -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="font-display font-bold text-base text-slate-900">Attendance Report (${formatMonthLabel(selectedMonth)})</h2>
+              <p class="text-xs text-slate-500">Tap any date below to mark P → A → L → H → W</p>
+            </div>
+            <button onclick="openSalaryProfileModal()" class="text-xs font-semibold text-blue-600 hover:underline">
+              Rate: ${formatINRCompact(stats.dailyRate)}/d
+            </button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100">
+              <span class="text-[11px] font-semibold text-emerald-700 block">Present</span>
+              <span class="font-display font-bold text-lg text-emerald-800">${stats.present}</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-100">
+              <span class="text-[11px] font-semibold text-rose-700 block">Absent</span>
+              <span class="font-display font-bold text-lg text-rose-800">${stats.absent}</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-100">
+              <span class="text-[11px] font-semibold text-blue-700 block">Leave/Half</span>
+              <span class="font-display font-bold text-lg text-blue-800">${stats.leave + (stats.halfDay * 0.5)}</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#0F294A] text-white">
+              <span class="text-[11px] text-blue-200 block">Payable (/${stats.workingDaysStd})</span>
+              <span class="font-display font-bold text-lg">${stats.payableDays}d</span>
+            </div>
+          </div>
+
+          <div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+            <div>
+              <span class="text-xs text-slate-500 block">Estimated Salary Earned (26-Day Formula)</span>
+              <span class="text-[11px] text-slate-400">${stats.payableDays} days × ${formatINR(stats.dailyRate)}</span>
+            </div>
+            <span class="font-display font-extrabold text-lg text-emerald-700 tabular-nums">${formatINR(stats.estimatedEarned)}</span>
+          </div>
+        </section>
+
+        <!-- Interactive Calendar Grid -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">
+              <span class="px-2 py-0.5 rounded bg-emerald-500 text-white">P: Present</span>
+              <span class="px-2 py-0.5 rounded bg-rose-500 text-white">A: Absent</span>
+              <span class="px-2 py-0.5 rounded bg-blue-600 text-white">L: Paid Leave</span>
+              <span class="px-2 py-0.5 rounded bg-amber-500 text-white">H: Half Day</span>
+              <span class="px-2 py-0.5 rounded bg-slate-400 text-white">W: Week-Off</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 mb-1.5">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5">
+            ${dayCells}
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button onclick="markBulkAttendance('P')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 font-semibold text-xs hover:bg-emerald-100">
+              Mark Mon-Sat Present
+            </button>
+            <button onclick="clearMonthAttendance()" class="py-2 px-3 rounded-xl bg-slate-100 text-slate-600 font-semibold text-xs hover:bg-slate-200">
+              Reset Month
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function cycleAttendanceDay(isoDate) {
+      const order = [null, 'P', 'A', 'L', 'H', 'W'];
+      const current = db.attendance[isoDate] || null;
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      if (next === null) delete db.attendance[isoDate];
+      else db.attendance[isoDate] = next;
+      saveDB();
+      renderCurrentRoute();
+    }
+
+    function markBulkAttendance(status) {
+      const [yStr, mStr] = selectedMonth.split('-');
+      const year = parseInt(yStr, 10);
+      const month = parseInt(mStr, 10);
+      const daysInMonth = new Date(year, month, 0).getDate();
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(year, month - 1, d);
+        const iso = `${yStr}-${mStr}-${String(d).padStart(2, '0')}`;
+        if (dt.getDay() === 0) {
+          if (!db.attendance[iso]) db.attendance[iso] = 'W';
+        } else {
+          db.attendance[iso] = status;
+        }
+      }
+      saveDB();
+      showToast(`Attendance marked for ${formatMonthLabel(selectedMonth)}`);
+      renderCurrentRoute();
+    }
+
+    async function clearMonthAttendance() {
+      const ok = await askConfirm('Reset Attendance', `Clear all attendance entries for ${formatMonthLabel(selectedMonth)}?`, 'Reset');
+      if (!ok) return;
+      Object.keys(db.attendance).forEach(k => {
+        if (k.startsWith(selectedMonth)) delete db.attendance[k];
+      });
+      saveDB();
+      showToast('Month attendance cleared');
+      renderCurrentRoute();
+    }
+
+    /*************************************************************************
+     * MODULE 3: DAILY KHARCHA (EXPENSES)
+     *************************************************************************/
+    const KHARCHA_CATEGORIES = [
+      { name: 'Food', icon: 'utensils', color: 'bg-orange-50 text-orange-600' },
+      { name: 'Petrol', icon: 'fuel', color: 'bg-amber-50 text-amber-700' },
+      { name: 'Shopping', icon: 'shopping-bag', color: 'bg-pink-50 text-pink-600' },
+      { name: 'Mobile Recharge', icon: 'smartphone', color: 'bg-blue-50 text-blue-600' },
+      { name: 'Bills', icon: 'zap', color: 'bg-purple-50 text-purple-600' },
+      { name: 'Medical', icon: 'heart-pulse', color: 'bg-rose-50 text-rose-600' },
+      { name: 'Travel', icon: 'bus', color: 'bg-indigo-50 text-indigo-600' },
+      { name: 'Other', icon: 'more-horizontal', color: 'bg-slate-100 text-slate-600' }
+    ];
+
+    function renderKharchaModule(container) {
+      const todayIso = getTodayISO();
+      const todayTotal = db.kharcha.filter(k => k.date === todayIso).reduce((a, b) => a + b.amount, 0);
+      const monthTotal = db.kharcha.filter(k => k.date.startsWith(selectedMonth)).reduce((a, b) => a + b.amount, 0);
+
+      const filtered = db.kharcha
+        .filter(k => {
+          const inMonthOrRange = (uiFilters.kharchaFrom || uiFilters.kharchaTo)
+            ? (!uiFilters.kharchaFrom || k.date >= uiFilters.kharchaFrom) && (!uiFilters.kharchaTo || k.date <= uiFilters.kharchaTo)
+            : k.date.startsWith(selectedMonth);
+          const inCat = uiFilters.kharchaCategory === 'ALL' || k.category === uiFilters.kharchaCategory;
+          const inSearch = !uiFilters.kharchaSearch ||
+            k.category.toLowerCase().includes(uiFilters.kharchaSearch.toLowerCase()) ||
+            (k.notes || '').toLowerCase().includes(uiFilters.kharchaSearch.toLowerCase()) ||
+            (k.mode || '').toLowerCase().includes(uiFilters.kharchaSearch.toLowerCase());
+          return inMonthOrRange && inCat && inSearch;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      container.innerHTML = `
+        <!-- Header Summary & Add CTA -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold text-slate-500">Kharcha (${formatMonthLabel(selectedMonth)})</span>
+              <h2 class="font-display font-extrabold text-2xl text-rose-600 tabular-nums">${formatINR(monthTotal)}</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Today (${formatDateDDMMYYYY(todayIso)}): <strong class="text-slate-800">${formatINRCompact(todayTotal)}</strong></p>
+            </div>
+            <button onclick="openKharchaModal()" class="py-3 px-4 rounded-2xl bg-rose-600 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Kharcha</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Search & Date Range Filters -->
+        <section class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" placeholder="Search notes/mode..." value="${escapeHTML(uiFilters.kharchaSearch)}"
+                oninput="uiFilters.kharchaSearch = this.value; renderCurrentRoute();"
+                class="w-full pl-8 pr-2.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+            </div>
+            <select onchange="uiFilters.kharchaCategory = this.value; renderCurrentRoute();" class="w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500">
+              <option value="ALL" ${uiFilters.kharchaCategory === 'ALL' ? 'selected' : ''}>All Categories</option>
+              ${KHARCHA_CATEGORIES.map(c => `<option value="${c.name}" ${uiFilters.kharchaCategory === c.name ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 items-center">
+            <div>
+              <label class="text-[10px] font-semibold text-slate-400 block">From Date</label>
+              <input type="date" value="${uiFilters.kharchaFrom}" onchange="uiFilters.kharchaFrom = this.value; renderCurrentRoute();" class="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200" />
+            </div>
+            <div>
+              <label class="text-[10px] font-semibold text-slate-400 block">To Date</label>
+              <div class="flex items-center gap-1">
+                <input type="date" value="${uiFilters.kharchaTo}" onchange="uiFilters.kharchaTo = this.value; renderCurrentRoute();" class="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200" />
+                ${(uiFilters.kharchaFrom || uiFilters.kharchaTo) ? `<button onclick="uiFilters.kharchaFrom=''; uiFilters.kharchaTo=''; renderCurrentRoute();" class="p-1.5 text-rose-600"><i data-lucide="x" class="w-4 h-4"></i></button>` : ''}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Kharcha List -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-sm text-slate-900">Expense History</h3>
+            <span class="text-xs text-slate-500">${filtered.length} entries</span>
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-2xl">
+              <p class="text-xs font-semibold text-slate-700">No expenses recorded</p>
+              <p class="text-[11px] text-slate-400 mt-1">Tap "+ Add Kharcha" to log food, petrol, bills, or daily spending.</p>
+            </div>
+          ` : `
+            <div class="divide-y divide-slate-100">
+              ${filtered.map(k => {
+                const catObj = KHARCHA_CATEGORIES.find(c => c.name === k.category) || KHARCHA_CATEGORIES[7];
+                return `
+                  <div class="py-3 flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-10 h-10 rounded-xl ${catObj.color} flex items-center justify-center shrink-0">
+                        <i data-lucide="${catObj.icon}" class="w-4 h-4"></i>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="font-semibold text-sm text-slate-900 truncate">${escapeHTML(k.category)}</p>
+                        <p class="text-xs text-slate-500 truncate">${formatDateDDMMYYYY(k.date)} • ${escapeHTML(k.mode)} ${k.notes ? '• ' + escapeHTML(k.notes) : ''}</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span class="font-display font-bold text-sm text-rose-600 tabular-nums mr-1">-${formatINRCompact(k.amount)}</span>
+                      <button onclick="openKharchaModal('${k.id}')" class="p-1.5 text-slate-400 hover:text-blue-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                      <button onclick="deleteKharcha('${k.id}')" class="p-1.5 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function openKharchaModal(editId = null) {
+      const existing = editId ? db.kharcha.find(k => k.id === editId) : null;
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="font-display font-bold text-base text-slate-900">${existing ? 'Edit Kharcha' : 'Add Daily Kharcha'}</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="saveKharcha(event, '${editId || ''}')" class="mt-4 space-y-3.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹)</label>
+              <input type="number" step="0.01" min="0.01" id="kh-amount" required value="${existing ? existing.amount : ''}" placeholder="0.00" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Date (DD-MM-YYYY)</label>
+              <input type="date" id="kh-date" required value="${existing ? existing.date : getTodayISO()}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+              <select id="kh-category" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600">
+                ${KHARCHA_CATEGORIES.map(c => `<option value="${c.name}" ${existing?.category === c.name ? 'selected' : ''}>${c.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode</label>
+              <select id="kh-mode" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600">
+                <option value="UPI" ${existing?.mode === 'UPI' ? 'selected' : ''}>UPI</option>
+                <option value="Cash" ${existing?.mode === 'Cash' ? 'selected' : ''}>Cash</option>
+                <option value="Card" ${existing?.mode === 'Card' ? 'selected' : ''}>Debit/Credit Card</option>
+                <option value="Bank" ${existing?.mode === 'Bank' ? 'selected' : ''}>Net Banking</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Notes / Item Details</label>
+            <input type="text" id="kh-notes" value="${escapeHTML(existing?.notes || '')}" placeholder="e.g., Lunch, Petrol 2L, Jio Recharge..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 text-white font-semibold text-sm hover:bg-rose-700 transition">
+            ${existing ? 'Update Expense' : 'Save Expense'}
+          </button>
+        </form>
+      `);
+    }
+
+    function saveKharcha(e, editId) {
+      e.preventDefault();
+      const amount = validateAmount(document.getElementById('kh-amount').value);
+      const date = document.getElementById('kh-date').value;
+      const category = document.getElementById('kh-category').value;
+      const mode = document.getElementById('kh-mode').value;
+      const notes = document.getElementById('kh-notes').value.trim();
+
+      if (!amount) {
+        showToast('Please enter a valid amount greater than ₹0', 'error');
+        return;
+      }
+
+      const duplicate = db.kharcha.some(k =>
+        k.id !== editId && k.amount === amount && k.date === date && k.category === category && (k.notes || '') === notes
+      );
+      if (duplicate) {
+        showToast('Duplicate expense entry blocked!', 'warning');
+        return;
+      }
+
+      if (editId) {
+        const idx = db.kharcha.findIndex(k => k.id === editId);
+        if (idx !== -1) db.kharcha[idx] = { ...db.kharcha[idx], amount, date, category, mode, notes };
+        showToast('Expense updated');
+      } else {
+        db.kharcha.push({ id: generateId(), amount, date, category, mode, notes });
+        showToast('Expense added');
+      }
+
+      saveDB();
+      closeModal();
+      renderCurrentRoute();
+    }
+
+    async function deleteKharcha(id) {
+      const ok = await askConfirm('Delete Expense', 'Are you sure you want to delete this kharcha entry?');
+      if (!ok) return;
+      db.kharcha = db.kharcha.filter(k => k.id !== id);
+      saveDB();
+      showToast('Expense deleted');
+      renderCurrentRoute();
+    }
+
+    /*************************************************************************
+     * MODULE 4: DAILY SAVINGS
+     *************************************************************************/
+    function renderSavingsModule(container) {
+      const totalSaved = db.savings.reduce((a, b) => a + b.amount, 0);
+      const monthEntries = db.savings
+        .filter(s => s.date.startsWith(selectedMonth))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      const monthSaved = monthEntries.reduce((a, b) => a + b.amount, 0);
+      const target = Number(db.profile.savingsTarget) || 0;
+      const pct = target > 0 ? Math.min(100, Math.round((monthSaved / target) * 100)) : 0;
+
+      container.innerHTML = `
+        <!-- Savings Target Progress Card -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <span class="text-xs font-semibold text-slate-500">Monthly Savings (${formatMonthLabel(selectedMonth)})</span>
+              <h2 class="font-display font-extrabold text-2xl text-teal-700 tabular-nums">${formatINR(monthSaved)}</h2>
+            </div>
+            <button onclick="openSavingsTargetModal()" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-700 text-xs font-semibold hover:bg-teal-100">
+              Set Target
+            </button>
+          </div>
+
+          <div class="mt-3">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-500">Target: <strong class="text-slate-800">${formatINRCompact(target)}</strong></span>
+              <span class="font-bold text-teal-700">${pct}% Achieved</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] text-slate-400 block">Cumulative All-Time Savings</span>
+              <span class="font-display font-bold text-base text-slate-900 tabular-nums">${formatINR(totalSaved)}</span>
+            </div>
+            <button onclick="openSavingsEntryModal()" class="py-2.5 px-4 rounded-xl bg-teal-600 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Savings</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Savings History -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <h3 class="font-display font-bold text-sm text-slate-900 mb-3">Savings History (${formatMonthLabel(selectedMonth)})</h3>
+          ${monthEntries.length === 0 ? `
+            <div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-2xl">
+              <p class="text-xs font-semibold text-slate-700">No savings logged this month</p>
+              <p class="text-[11px] text-slate-400 mt-1">Start saving small daily amounts toward your financial goals.</p>
+            </div>
+          ` : `
+            <div class="divide-y divide-slate-100">
+              ${monthEntries.map(s => `
+                <div class="py-3 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-semibold text-sm text-slate-900">${escapeHTML(s.goal || 'Daily Savings')}</p>
+                    <p class="text-xs text-slate-500">${formatDateDDMMYYYY(s.date)} ${s.notes ? '• ' + escapeHTML(s.notes) : ''}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-display font-bold text-sm text-teal-700 tabular-nums mr-1">+${formatINRCompact(s.amount)}</span>
+                    <button onclick="openSavingsEntryModal('${s.id}')" class="p-1.5 text-slate-400 hover:text-blue-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button onclick="deleteSavingsEntry('${s.id}')" class="p-1.5 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function openSavingsTargetModal() {
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="font-display font-bold text-base text-slate-900">Set Monthly Savings Target</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="saveSavingsTarget(event)" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Monthly Target Amount (₹)</label>
+            <input type="number" step="0.01" min="0" id="sav-target-inp" required value="${db.profile.savingsTarget || ''}" placeholder="e.g., 10000" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-teal-600" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 text-white font-semibold text-sm hover:bg-teal-700">Save Target</button>
+        </form>
+      `);
+    }
+
+    function saveSavingsTarget(e) {
+      e.preventDefault();
+      const val = parseFloat(document.getElementById('sav-target-inp').value) || 0;
+      db.profile.savingsTarget = Math.max(0, Math.round(val * 100) / 100);
+      saveDB();
+      closeModal();
+      showToast('Savings target updated');
+      renderCurrentRoute();
+    }
+
+    function openSavingsEntryModal(editId = null) {
+      const existing = editId ? db.savings.find(s => s.id === editId) : null;
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="font-display font-bold text-base text-slate-900">${existing ? 'Edit Savings' : 'Add Daily Savings'}</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="saveSavingsEntry(event, '${editId || ''}')" class="mt-4 space-y-3.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹)</label>
+              <input type="number" step="0.01" min="0.01" id="sav-amount" required value="${existing ? existing.amount : ''}" placeholder="0.00" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Date (DD-MM-YYYY)</label>
+              <input type="date" id="sav-date" required value="${existing ? existing.date : getTodayISO()}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Savings Goal / Bucket</label>
+            <input type="text" id="sav-goal" value="${escapeHTML(existing?.goal || 'Emergency Fund')}" placeholder="e.g., Emergency Fund, Gold, RD, Bike..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Notes (Optional)</label>
+            <input type="text" id="sav-notes" value="${escapeHTML(existing?.notes || '')}" placeholder="e.g., Daily gullak / UPI vault" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-teal-600 text-white font-semibold text-sm hover:bg-teal-700">
+            ${existing ? 'Update Savings' : 'Save Deposit'}
+          </button>
+        </form>
+      `);
+    }
+
+    function saveSavingsEntry(e, editId) {
+      e.preventDefault();
+      const amount = validateAmount(document.getElementById('sav-amount').value);
+      const date = document.getElementById('sav-date').value;
+      const goal = document.getElementById('sav-goal').value.trim() || 'Daily Savings';
+      const notes = document.getElementById('sav-notes').value.trim();
+
+      if (!amount) {
+        showToast('Enter a valid amount greater than ₹0', 'error');
+        return;
+      }
+
+      const duplicate = db.savings.some(s =>
+        s.id !== editId && s.amount === amount && s.date === date && s.goal === goal && (s.notes || '') === notes
+      );
+      if (duplicate) {
+        showToast('Duplicate savings entry detected!', 'warning');
+        return;
+      }
+
+      if (editId) {
+        const idx = db.savings.findIndex(s => s.id === editId);
+        if (idx !== -1) db.savings[idx] = { ...db.savings[idx], amount, date, goal, notes };
+        showToast('Savings entry updated');
+      } else {
+        db.savings.push({ id: generateId(), amount, date, goal, notes });
+        showToast('Savings recorded!');
+      }
+
+      saveDB();
+      closeModal();
+      renderCurrentRoute();
+    }
+
+    async function deleteSavingsEntry(id) {
+      const ok = await askConfirm('Delete Savings Entry', 'Remove this savings entry from your ledger?');
+      if (!ok) return;
+      db.savings = db.savings.filter(s => s.id !== id);
+      saveDB();
+      showToast('Savings deleted');
+      renderCurrentRoute();
+    }
+
+    /*************************************************************************
+     * MODULE 5: UDHARI MANAGEMENT (PARTIAL REPAYMENT & KHATA TRACKING)
+     *************************************************************************/
+    function renderUdhariModule(container) {
+      const summary = getFinancialSummary(selectedMonth);
+      const list = db.udhari
+        .filter(u => u.type === uiFilters.udhariTab)
+        .filter(u => !uiFilters.udhariSearch || u.person.toLowerCase().includes(uiFilters.udhariSearch.toLowerCase()) || (u.remarks || '').toLowerCase().includes(uiFilters.udhariSearch.toLowerCase()))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      container.innerHTML = `
+        <!-- Top Udhari Summary Banner -->
+        <section class="grid grid-cols-2 gap-3">
+          <div class="bg-white p-3.5 rounded-2xl border border-emerald-200/80 shadow-xs">
+            <span class="text-[11px] font-semibold text-emerald-700 block">Total To Receive (Given)</span>
+            <p class="font-display font-extrabold text-xl text-emerald-700 tabular-nums mt-0.5">${formatINRCompact(summary.udhariPendingReceivable)}</p>
+          </div>
+          <div class="bg-white p-3.5 rounded-2xl border border-amber-200/80 shadow-xs">
+            <span class="text-[11px] font-semibold text-amber-700 block">Total To Pay (Borrowed)</span>
+            <p class="font-display font-extrabold text-xl text-amber-600 tabular-nums mt-0.5">${formatINRCompact(summary.udhariPendingPayable)}</p>
+          </div>
+        </section>
+
+        <!-- Tabs + Add Button -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-xl flex-1">
+            <button onclick="uiFilters.udhariTab='given'; renderCurrentRoute();" class="py-2 rounded-lg text-xs font-bold transition ${uiFilters.udhariTab === 'given' ? 'bg-white text-[#0F294A] shadow-xs' : 'text-slate-600'}">
+              Money Given
+            </button>
+            <button onclick="uiFilters.udhariTab='borrowed'; renderCurrentRoute();" class="py-2 rounded-lg text-xs font-bold transition ${uiFilters.udhariTab === 'borrowed' ? 'bg-white text-[#0F294A] shadow-xs' : 'text-slate-600'}">
+              Money Borrowed
+            </button>
+          </div>
+          <button onclick="openUdhariModal()" class="py-2.5 px-3.5 rounded-xl bg-[#0F294A] text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>New Udhari</span>
+          </button>
+        </div>
+
+        <!-- Search Person -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" placeholder="Search person name or remarks..." value="${escapeHTML(uiFilters.udhariSearch)}"
+            oninput="uiFilters.udhariSearch = this.value; renderCurrentRoute();"
+            class="w-full pl-9 pr-3 py-2.5 text-xs bg-white rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <!-- Udhari Cards with Partial Repayment Tracking -->
+        <section class="space-y-3">
+          ${list.length === 0 ? `
+            <div class="bg-white text-center py-8 px-4 border-2 border-dashed border-slate-200 rounded-2xl">
+              <p class="text-xs font-semibold text-slate-700">No ${uiFilters.udhariTab === 'given' ? 'Money Given' : 'Money Borrowed'} records</p>
+              <p class="text-[11px] text-slate-400 mt-1">Track person-wise lending/borrowing and record partial repayments easily.</p>
+            </div>
+          ` : list.map(u => {
+            const repaid = (u.repayments || []).reduce((sum, r) => sum + r.amount, 0);
+            const remaining = Math.max(0, Math.round((u.amount - repaid) * 100) / 100);
+            const isSettled = remaining === 0;
+            const statusBadge = isSettled
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Settled</span>'
+              : repaid > 0
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Partial</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Pending</span>';
+
+            return `
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h4 class="font-display font-bold text-base text-slate-900">${escapeHTML(u.person)}</h4>
+                      ${statusBadge}
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Date: ${formatDateDDMMYYYY(u.date)} ${u.remarks ? '• ' + escapeHTML(u.remarks) : ''}</p>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button onclick="openUdhariModal('${u.id}')" class="p-1.5 text-slate-400 hover:text-blue-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button onclick="deleteUdhari('${u.id}')" class="p-1.5 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl mt-3 text-xs">
+                  <div>
+                    <span class="text-[10px] text-slate-400 block">Principal</span>
+                    <span class="font-bold text-slate-800 tabular-nums">${formatINRCompact(u.amount)}</span>
+                  </div>
+                  <div>
+                    <span class="text-[10px] text-slate-400 block">Repaid</span>
+                    <span class="font-bold text-emerald-600 tabular-nums">${formatINRCompact(repaid)}</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-[10px] text-slate-400 block">Remaining</span>
+                    <span class="font-extrabold tabular-nums ${isSettled ? 'text-emerald-600' : 'text-rose-600'}">${formatINRCompact(remaining)}</span>
+                  </div>
+                </div>
+
+                <div class="mt-3 flex items-center justify-between gap-2">
+                  <button onclick="openRepaymentHistoryModal('${u.id}')" class="text-xs font-semibold text-slate-600 hover:text-blue-700 flex items-center gap-1">
+                    <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                    <span>History (${(u.repayments || []).length})</span>
+                  </button>
+                  ${!isSettled ? `
+                    <button onclick="openRecordRepaymentModal('${u.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
+                      + Record Repayment
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+      `;
+    }
+
+    function openUdhariModal(editId = null) {
+      const existing = editId ? db.udhari.find(u => u.id === editId) : null;
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="font-display font-bold text-base text-slate-900">${existing ? 'Edit Udhari Entry' : 'Add Udhari Entry'}</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="saveUdhari(event, '${editId || ''}')" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Transaction Type</label>
+            <select id="udh-type" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200">
+              <option value="given" ${(existing?.type || uiFilters.udhariTab) === 'given' ? 'selected' : ''}>Money Given to Someone (To Receive)</option>
+              <option value="borrowed" ${(existing?.type || uiFilters.udhariTab) === 'borrowed' ? 'selected' : ''}>Money Borrowed from Someone (To Pay)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Person Name</label>
+            <input type="text" id="udh-person" required value="${escapeHTML(existing?.person || '')}" placeholder="e.g., Rahul Sharma" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹)</label>
+              <input type="number" step="0.01" min="0.01" id="udh-amount" required value="${existing ? existing.amount : ''}" placeholder="0.00" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Date (DD-MM-YYYY)</label>
+              <input type="date" id="udh-date" required value="${existing ? existing.date : getTodayISO()}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks / Purpose</label>
+            <input type="text" id="udh-remarks" value="${escapeHTML(existing?.remarks || '')}" placeholder="e.g., Medical help, Return next month" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#0F294A] text-white font-semibold text-sm">
+            ${existing ? 'Update Udhari' : 'Save Udhari'}
+          </button>
+        </form>
+      `);
+    }
+
+    function saveUdhari(e, editId) {
+      e.preventDefault();
+      const type = document.getElementById('udh-type').value;
+      const person = document.getElementById('udh-person').value.trim();
+      const amount = validateAmount(document.getElementById('udh-amount').value);
+      const date = document.getElementById('udh-date').value;
+      const remarks = document.getElementById('udh-remarks').value.trim();
+
+      if (!person || !amount) {
+        showToast('Please enter person name and valid amount', 'error');
+        return;
+      }
+
+      const duplicate = db.udhari.some(u =>
+        u.id !== editId && u.type === type && u.person.toLowerCase() === person.toLowerCase() && u.amount === amount && u.date === date
+      );
+      if (duplicate) {
+        showToast('Duplicate Udhari entry detected!', 'warning');
+        return;
+      }
+
+      if (editId) {
+        const idx = db.udhari.findIndex(u => u.id === editId);
+        if (idx !== -1) db.udhari[idx] = { ...db.udhari[idx], type, person, amount, date, remarks };
+        showToast('Udhari updated');
+      } else {
+        db.udhari.push({ id: generateId(), type, person, amount, date, remarks, repayments: [] });
+        showToast('Udhari recorded');
+      }
+
+      uiFilters.udhariTab = type;
+      saveDB();
+      closeModal();
+      renderCurrentRoute();
+    }
+
+    function openRecordRepaymentModal(udhariId) {
+      const item = db.udhari.find(u => u.id === udhariId);
+      if (!item) return;
+      const repaid = (item.repayments || []).reduce((s, r) => s + r.amount, 0);
+      const remaining = Math.max(0, Math.round((item.amount - repaid) * 100) / 100);
+
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="font-display font-bold text-base text-slate-900">Record Partial / Full Repayment</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="mt-3 p-3 rounded-xl bg-blue-50 text-xs flex justify-between">
+          <span class="text-slate-700 font-semibold">${escapeHTML(item.person)}</span>
+          <span class="font-bold text-blue-800">Remaining: ${formatINR(remaining)}</span>
+        </div>
+        <form onsubmit="saveUdhariRepayment(event, '${udhariId}')" class="mt-4 space-y-3.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Repayment Amount (₹)</label>
+              <input type="number" step="0.01" min="0.01" max="${remaining}" id="rep-amount" required value="${remaining}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Date (DD-MM-YYYY)</label>
+              <input type="date" id="rep-date" required value="${getTodayISO()}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Note</label>
+            <input type="text" id="rep-notes" placeholder="e.g., UPI received, 1st installment" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm">Save Repayment</button>
+        </form>
+      `);
+    }
+
+    function saveUdhariRepayment(e, udhariId) {
+      e.preventDefault();
+      const item = db.udhari.find(u => u.id === udhariId);
+      if (!item) return;
+      const amount = validateAmount(document.getElementById('rep-amount').value);
+      const date = document.getElementById('rep-date').value;
+      const notes = document.getElementById('rep-notes').value.trim();
+
+      const repaid = (item.repayments || []).reduce((s, r) => s + r.amount, 0);
+      const remaining = Math.round((item.amount - repaid) * 100) / 100;
+
+      if (!amount || amount > remaining) {
+        showToast(`Amount must be between ₹0.01 and ${formatINR(remaining)}`, 'error');
+        return;
+      }
+
+      if (!item.repayments) item.repayments = [];
+      item.repayments.push({ id: generateId(), amount, date, notes });
+      saveDB();
+      closeModal();
+      showToast('Repayment recorded!');
+      renderCurrentRoute();
+    }
+
+    function openRepaymentHistoryModal(udhariId) {
+      const item = db.udhari.find(u => u.id === udhariId);
+      if (!item) return;
+      const reps = item.repayments || [];
+
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="font-display font-bold text-base text-slate-900">${escapeHTML(item.person)} – Payment History</h3>
+            <p class="text-xs text-slate-500">Principal: ${formatINR(item.amount)}</p>
+          </div>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="mt-4">
+          ${reps.length === 0 ? `
+            <p class="text-xs text-slate-500 text-center py-6">No partial repayments recorded yet.</p>
+          ` : `
+            <div class="divide-y divide-slate-100">
+              ${reps.map(r => `
+                <div class="py-2.5 flex items-center justify-between">
+                  <div>
+                    <p class="text-xs font-bold text-slate-800">${formatDateDDMMYYYY(r.date)}</p>
+                    <p class="text-[11px] text-slate-500">${escapeHTML(r.notes || 'Installment payment')}</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-display font-bold text-sm text-emerald-600 tabular-nums">${formatINR(r.amount)}</span>
+                    <button onclick="deleteRepayment('${item.id}', '${r.id}')" class="p-1 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `);
+    }
+
+    async function deleteRepayment(udhariId, repId) {
+      const ok = await askConfirm('Delete Repayment', 'Remove this repayment installment?');
+      if (!ok) return;
+      const item = db.udhari.find(u => u.id === udhariId);
+      if (item && item.repayments) {
+        item.repayments = item.repayments.filter(r => r.id !== repId);
+        saveDB();
+        openRepaymentHistoryModal(udhariId);
+        renderCurrentRoute();
+      }
+    }
+
+    async function deleteUdhari(id) {
+      const ok = await askConfirm('Delete Udhari Record', 'Delete this Udhari ledger and its repayment history?');
+      if (!ok) return;
+      db.udhari = db.udhari.filter(u => u.id !== id);
+      saveDB();
+      showToast('Udhari entry deleted');
+      renderCurrentRoute();
+    }
+
+    /*************************************************************************
+     * MODULE 6: HOME MONEY MANAGEMENT
+     *************************************************************************/
+    function renderHomeModule(container) {
+      const monthTransfers = db.homeTransfers.filter(h => h.date.startsWith(selectedMonth));
+      const sentMonth = monthTransfers.filter(h => h.direction === 'sent').reduce((a, b) => a + b.amount, 0);
+      const recvMonth = monthTransfers.filter(h => h.direction === 'received').reduce((a, b) => a + b.amount, 0);
+
+      const members = Array.from(new Set(db.homeTransfers.map(h => h.member))).sort();
+
+      const filtered = monthTransfers
+        .filter(h => uiFilters.homeMemberFilter === 'ALL' || h.member === uiFilters.homeMemberFilter)
+        .filter(h => !uiFilters.homeSearch || h.member.toLowerCase().includes(uiFilters.homeSearch.toLowerCase()) || (h.remarks || '').toLowerCase().includes(uiFilters.homeSearch.toLowerCase()))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      container.innerHTML = `
+        <!-- Monthly Home Transfer Report Summary -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="font-display font-bold text-base text-slate-900">Home Money (${formatMonthLabel(selectedMonth)})</h2>
+              <p class="text-xs text-slate-500">Family remittances & receipts</p>
+            </div>
+            <button onclick="openHomeTransferModal()" class="py-2.5 px-3.5 rounded-xl bg-sky-600 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Entry</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-sky-50 border border-sky-100">
+              <span class="text-[11px] font-semibold text-sky-700 block">Sent to Home</span>
+              <span class="font-display font-extrabold text-lg text-sky-900 tabular-nums">${formatINRCompact(sentMonth)}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
+              <span class="text-[11px] font-semibold text-emerald-700 block">Received from Home</span>
+              <span class="font-display font-extrabold text-lg text-emerald-800 tabular-nums">${formatINRCompact(recvMonth)}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Family-wise Filter & Search -->
+        <div class="grid grid-cols-2 gap-2">
+          <select onchange="uiFilters.homeMemberFilter = this.value; renderCurrentRoute();" class="px-3 py-2.5 text-xs bg-white rounded-xl border border-slate-200">
+            <option value="ALL" ${uiFilters.homeMemberFilter === 'ALL' ? 'selected' : ''}>All Family Members</option>
+            ${members.map(m => `<option value="${escapeHTML(m)}" ${uiFilters.homeMemberFilter === m ? 'selected' : ''}>${escapeHTML(m)}</option>`).join('')}
+          </select>
+          <input type="text" placeholder="Search remarks..." value="${escapeHTML(uiFilters.homeSearch)}"
+            oninput="uiFilters.homeSearch = this.value; renderCurrentRoute();"
+            class="px-3 py-2.5 text-xs bg-white rounded-xl border border-slate-200" />
+        </div>
+
+        <!-- Family-wise Transaction History -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <h3 class="font-display font-bold text-sm text-slate-900 mb-3">Family Transaction History</h3>
+          ${filtered.length === 0 ? `
+            <div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-2xl">
+              <p class="text-xs font-semibold text-slate-700">No home transfers in ${formatMonthLabel(selectedMonth)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Record money sent to Father, Mother, Spouse, or received from home via UPI, Bank Transfer, or Cash.</p>
+            </div>
+          ` : `
+            <div class="divide-y divide-slate-100">
+              ${filtered.map(h => `
+                <div class="py-3 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${h.direction === 'sent' ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700'}">
+                        ${h.direction === 'sent' ? 'Sent' : 'Received'}
+                      </span>
+                      <p class="font-semibold text-sm text-slate-900">${escapeHTML(h.member)}</p>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">${formatDateDDMMYYYY(h.date)} • ${escapeHTML(h.method)} ${h.remarks ? '• ' + escapeHTML(h.remarks) : ''}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-display font-bold text-sm tabular-nums mr-1 ${h.direction === 'sent' ? 'text-sky-700' : 'text-emerald-600'}">
+                      ${h.direction === 'sent' ? '-' : '+'}${formatINRCompact(h.amount)}
+                    </span>
+                    <button onclick="openHomeTransferModal('${h.id}')" class="p-1.5 text-slate-400 hover:text-blue-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button onclick="deleteHomeTransfer('${h.id}')" class="p-1.5 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function openHomeTransferModal(editId = null) {
+      const existing = editId ? db.homeTransfers.find(h => h.id === editId) : null;
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="font-display font-bold text-base text-slate-900">${existing ? 'Edit Home Transfer' : 'Add Home Money Transfer'}</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="saveHomeTransfer(event, '${editId || ''}')" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Transfer Direction</label>
+            <select id="hm-dir" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200">
+              <option value="sent" ${existing?.direction === 'sent' ? 'selected' : ''}>Money Sent to Home</option>
+              <option value="received" ${existing?.direction === 'received' ? 'selected' : ''}>Money Received from Home</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Family Member Name</label>
+            <input type="text" list="family-presets" id="hm-member" required value="${escapeHTML(existing?.member || '')}" placeholder="e.g., Father, Mother, Spouse, Brother" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+            <datalist id="family-presets">
+              <option value="Father"></option>
+              <option value="Mother"></option>
+              <option value="Spouse"></option>
+              <option value="Brother"></option>
+              <option value="Sister"></option>
+            </datalist>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹)</label>
+              <input type="number" step="0.01" min="0.01" id="hm-amount" required value="${existing ? existing.amount : ''}" placeholder="0.00" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Date (DD-MM-YYYY)</label>
+              <input type="date" id="hm-date" required value="${existing ? existing.date : getTodayISO()}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
+            <select id="hm-method" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200">
+              <option value="UPI" ${existing?.method === 'UPI' ? 'selected' : ''}>UPI (GPay / PhonePe / Paytm)</option>
+              <option value="Bank Transfer" ${existing?.method === 'Bank Transfer' ? 'selected' : ''}>Bank Transfer (IMPS / NEFT)</option>
+              <option value="Cash" ${existing?.method === 'Cash' ? 'selected' : ''}>Cash</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks</label>
+            <input type="text" id="hm-remarks" value="${escapeHTML(existing?.remarks || '')}" placeholder="e.g., Monthly household expense" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-sky-600 text-white font-semibold text-sm">
+            ${existing ? 'Update Transfer' : 'Save Transfer'}
+          </button>
+        </form>
+      `);
+    }
+
+    function saveHomeTransfer(e, editId) {
+      e.preventDefault();
+      const direction = document.getElementById('hm-dir').value;
+      const member = document.getElementById('hm-member').value.trim();
+      const amount = validateAmount(document.getElementById('hm-amount').value);
+      const date = document.getElementById('hm-date').value;
+      const method = document.getElementById('hm-method').value;
+      const remarks = document.getElementById('hm-remarks').value.trim();
+
+      if (!member || !amount) {
+        showToast('Enter family member name and valid amount', 'error');
+        return;
+      }
+
+      const duplicate = db.homeTransfers.some(h =>
+        h.id !== editId && h.direction === direction && h.member.toLowerCase() === member.toLowerCase() && h.amount === amount && h.date === date
+      );
+      if (duplicate) {
+        showToast('Duplicate home transfer detected!', 'warning');
+        return;
+      }
+
+      if (editId) {
+        const idx = db.homeTransfers.findIndex(h => h.id === editId);
+        if (idx !== -1) db.homeTransfers[idx] = { ...db.homeTransfers[idx], direction, member, amount, date, method, remarks };
+        showToast('Transfer updated');
+      } else {
+        db.homeTransfers.push({ id: generateId(), direction, member, amount, date, method, remarks });
+        showToast('Home transfer recorded');
+      }
+
+      saveDB();
+      closeModal();
+      renderCurrentRoute();
+    }
+
+    async function deleteHomeTransfer(id) {
+      const ok = await askConfirm('Delete Transfer', 'Remove this home transfer record?');
+      if (!ok) return;
+      db.homeTransfers = db.homeTransfers.filter(h => h.id !== id);
+      saveDB();
+      showToast('Transfer deleted');
+      renderCurrentRoute();
+    }
+
+    /*************************************************************************
+     * MODULE 7: REPORTS & ANALYTICS (CHARTS + EXCEL & PDF EXPORT)
+     *************************************************************************/
+    function getReportFilteredData() {
+      const period = uiFilters.reportPeriod;
+      const refDate = uiFilters.reportDate || getTodayISO();
+
+      const matchDate = (iso) => {
+        if (period === 'daily') return iso === refDate;
+        if (period === 'weekly') {
+          const dRef = new Date(refDate);
+          const dItem = new Date(iso);
+          const diffDays = (dRef - dItem) / (1000 * 60 * 60 * 24);
+          return diffDays >= 0 && diffDays < 7;
+        }
+        return iso.startsWith(selectedMonth);
+      };
+
+      const salaries = db.salaries.filter(s => matchDate(s.date));
+      const kharcha = db.kharcha.filter(k => matchDate(k.date));
+      const savings = db.savings.filter(s => matchDate(s.date));
+      const home = db.homeTransfers.filter(h => matchDate(h.date));
+
+      const incomeTotal = salaries.filter(s => s.type !== 'advance').reduce((a, b) => a + b.amount, 0);
+      const expenseTotal = kharcha.reduce((a, b) => a + b.amount, 0);
+      const savingsTotal = savings.reduce((a, b) => a + b.amount, 0);
+      const homeSentTotal = home.filter(h => h.direction === 'sent').reduce((a, b) => a + b.amount, 0);
+
+      // Category breakdown
+      const catTotals = {};
+      kharcha.forEach(k => {
+        catTotals[k.category] = (catTotals[k.category] || 0) + k.amount;
+      });
+
+      return {
+        period,
+        refDate,
+        salaries,
+        kharcha,
+        savings,
+        home,
+        incomeTotal,
+        expenseTotal,
+        savingsTotal,
+        homeSentTotal,
+        catTotals
+      };
+    }
+
+    function renderReportsModule(container) {
+      const rep = getReportFilteredData();
+      const summary = getFinancialSummary(selectedMonth);
+      const maxBar = Math.max(rep.incomeTotal, rep.expenseTotal, rep.savingsTotal, 1);
+
+      const incPct = Math.round((rep.incomeTotal / maxBar) * 100);
+      const expPct = Math.round((rep.expenseTotal / maxBar) * 100);
+      const savPct = Math.round((rep.savingsTotal / maxBar) * 100);
+
+      const sortedCats = Object.entries(rep.catTotals).sort((a, b) => b[1] - a[1]);
+
+      container.innerHTML = `
+        <!-- Period Selector & Export Controls -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-slate-900">Financial Reports</h2>
+            <div class="flex items-center gap-1.5">
+              <button onclick="exportExcelCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1 shadow-xs active:scale-95">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                <span>Excel</span>
+              </button>
+              <button onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-[#0F294A] text-white text-xs font-semibold flex items-center gap-1 shadow-xs active:scale-95">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl">
+            <button onclick="uiFilters.reportPeriod='daily'; renderCurrentRoute();" class="py-1.5 rounded-lg text-xs font-bold ${rep.period === 'daily' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}">Daily</button>
+            <button onclick="uiFilters.reportPeriod='weekly'; renderCurrentRoute();" class="py-1.5 rounded-lg text-xs font-bold ${rep.period === 'weekly' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}">Weekly (7d)</button>
+            <button onclick="uiFilters.reportPeriod='monthly'; renderCurrentRoute();" class="py-1.5 rounded-lg text-xs font-bold ${rep.period === 'monthly' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}">Monthly</button>
+          </div>
+
+          ${rep.period !== 'monthly' ? `
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-xs text-slate-500">${rep.period === 'daily' ? 'Select Date:' : 'Week Ending Date:'}</span>
+              <input type="date" value="${rep.refDate}" onchange="uiFilters.reportDate = this.value; renderCurrentRoute();" class="px-3 py-1.5 text-xs rounded-xl border border-slate-200" />
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- Printable Report Wrapper -->
+        <div id="print-area" class="space-y-4">
+          <!-- Income vs Expense vs Savings Visual Chart -->
+          <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display font-bold text-sm text-slate-900">Income vs Expense & Savings</h3>
+              <span class="text-[11px] text-slate-400 uppercase font-semibold">
+                ${rep.period === 'monthly' ? formatMonthLabel(selectedMonth) : formatDateDDMMYYYY(rep.refDate)}
+              </span>
+            </div>
+
+            <div class="space-y-3.5">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-semibold text-slate-700">Income Credited</span>
+                  <span class="font-bold text-emerald-600 tabular-nums">${formatINR(rep.incomeTotal)}</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-500 rounded-full transition-all" style="width: ${incPct}%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-semibold text-slate-700">Daily Kharcha (Expenses)</span>
+                  <span class="font-bold text-rose-600 tabular-nums">${formatINR(rep.expenseTotal)}</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-rose-500 rounded-full transition-all" style="width: ${expPct}%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-semibold text-slate-700">Daily Savings</span>
+                  <span class="font-bold text-teal-600 tabular-nums">${formatINR(rep.savingsTotal)}</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-teal-500 rounded-full transition-all" style="width: ${savPct}%"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Category-wise Kharcha Report -->
+          <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <h3 class="font-display font-bold text-sm text-slate-900 mb-3">Category-wise Kharcha Breakdown</h3>
+            ${sortedCats.length === 0 ? `
+              <p class="text-xs text-slate-400 text-center py-4">No expense records in this period.</p>
+            ` : `
+              <div class="space-y-2.5">
+                ${sortedCats.map(([cat, amt]) => {
+                  const share = rep.expenseTotal > 0 ? Math.round((amt / rep.expenseTotal) * 100) : 0;
+                  return `
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <span class="font-medium text-slate-700">${escapeHTML(cat)} (${share}%)</span>
+                        <span class="font-bold text-slate-900 tabular-nums">${formatINR(amt)}</span>
+                      </div>
+                      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-blue-600 rounded-full" style="width: ${share}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
+
+          <!-- Udhari Balance Report -->
+          <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <h3 class="font-display font-bold text-sm text-slate-900 mb-3">Udhari Balance Report</h3>
+            <div class="grid grid-cols-2 gap-2.5 mb-3 text-xs">
+              <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-800">
+                <span class="block text-[10px]">Pending Receivable</span>
+                <strong class="text-sm tabular-nums">${formatINR(summary.udhariPendingReceivable)}</strong>
+              </div>
+              <div class="p-2.5 rounded-xl bg-amber-50 text-amber-800">
+                <span class="block text-[10px]">Pending Payable</span>
+                <strong class="text-sm tabular-nums">${formatINR(summary.udhariPendingPayable)}</strong>
+              </div>
+            </div>
+            ${db.udhari.length === 0 ? `
+              <p class="text-xs text-slate-400 text-center py-2">No active Udhari accounts.</p>
+            ` : `
+              <div class="divide-y divide-slate-100 text-xs">
+                ${db.udhari.map(u => {
+                  const repaid = (u.repayments || []).reduce((s, r) => s + r.amount, 0);
+                  const rem = Math.max(0, u.amount - repaid);
+                  return `
+                    <div class="py-2 flex justify-between items-center">
+                      <div>
+                        <span class="font-bold text-slate-800">${escapeHTML(u.person)}</span>
+                        <span class="text-[10px] ml-1.5 px-1.5 py-0.5 rounded ${u.type === 'given' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                          ${u.type === 'given' ? 'To Receive' : 'To Pay'}
+                        </span>
+                      </div>
+                      <span class="font-bold tabular-nums ${rem === 0 ? 'text-slate-400' : 'text-slate-900'}">${formatINR(rem)}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
+        </div>
+      `;
+    }
+
+    function exportExcelCSV() {
+      const rows = [
+        ['My Hisab Pro - Financial Ledger Export', `Generated: ${formatDateDDMMYYYY(getTodayISO())}`],
+        [],
+        ['Module', 'Type / Category', 'Person / Goal / Method', 'Date (DD-MM-YYYY)', 'Amount (INR)', 'Notes']
+      ];
+
+      db.salaries.forEach(s => rows.push(['Salary', s.type.toUpperCase(), '-', formatDateDDMMYYYY(s.date), s.amount.toFixed(2), s.notes || '']));
+      db.kharcha.forEach(k => rows.push(['Daily Kharcha', k.category, k.mode, formatDateDDMMYYYY(k.date), k.amount.toFixed(2), k.notes || '']));
+      db.savings.forEach(s => rows.push(['Daily Savings', 'Deposit', s.goal, formatDateDDMMYYYY(s.date), s.amount.toFixed(2), s.notes || '']));
+      db.homeTransfers.forEach(h => rows.push(['Home Money', h.direction.toUpperCase(), `${h.member} (${h.method})`, formatDateDDMMYYYY(h.date), h.amount.toFixed(2), h.remarks || '']));
+      db.udhari.forEach(u => {
+        const repaid = (u.repayments || []).reduce((a, b) => a + b.amount, 0);
+        const rem = Math.max(0, u.amount - repaid);
+        rows.push(['Udhari', u.type.toUpperCase(), u.person, formatDateDDMMYYYY(u.date), rem.toFixed(2), `Principal: ${u.amount.toFixed(2)} | ${u.remarks || ''}`]);
+      });
+
+      const csvContent = '\uFEFF' + rows
+        .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `my-hisab-pro-report-${formatDateDDMMYYYY(getTodayISO())}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Excel (.CSV) report downloaded!');
+    }
+
+    /*************************************************************************
+     * MODULE 8: BACKUP & SECURITY (PIN LOCK, JSON BACKUP/RESTORE, APK INFO)
+     *************************************************************************/
+    function renderSecurityModule(container) {
+      const totalRecords =
+        db.salaries.length +
+        Object.keys(db.attendance).length +
+        db.kharcha.length +
+        db.savings.length +
+        db.udhari.length +
+        db.homeTransfers.length;
+
+      const storageBytes = new Blob([JSON.stringify(db)]).size;
+      const storageKB = (storageBytes / 1024).toFixed(2);
+
+      container.innerHTML = `
+        <!-- 4-Digit PIN Security Lock -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl ${db.security.pinEnabled ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-600'} flex items-center justify-center">
+                <i data-lucide="${db.security.pinEnabled ? 'lock' : 'unlock'}" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-base text-slate-900">4-Digit App PIN Lock</h2>
+                <p class="text-xs text-slate-500">${db.security.pinEnabled ? 'Active – App locks on launch' : 'Disabled – Tap to protect your data'}</p>
+              </div>
+            </div>
+            <button onclick="openPinSetupModal()" class="px-3.5 py-2 rounded-xl bg-[#0F294A] text-white text-xs font-semibold">
+              ${db.security.pinEnabled ? 'Change / Off' : 'Set PIN'}
+            </button>
+          </div>
+          ${db.security.pinEnabled ? `
+            <div class="mt-3 pt-3 border-t border-slate-100 flex justify-end">
+              <button onclick="lockAppNow()" class="text-xs font-semibold text-blue-600 flex items-center gap-1">
+                <i data-lucide="lock" class="w-3.5 h-3.5"></i> Lock Screen Now
+              </button>
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- Local Database & Backup / Restore -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-900">Local Database & Backup</h3>
+              <p class="text-xs text-slate-500">Auto-saved offline on this device</p>
+            </div>
+            <span class="text-xs font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg">${totalRecords} Records (${storageKB} KB)</span>
+          </div>
+
+          <div class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-100">
+            Last Backup: <strong class="text-slate-800">${db.security.lastBackup ? escapeHTML(db.security.lastBackup) : 'Never backed up'}</strong>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="downloadJSONBackup()" class="py-3 px-3 rounded-xl bg-blue-600 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Download Backup</span>
+            </button>
+            <label class="py-3 px-3 rounded-xl bg-slate-800 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Restore Backup</span>
+              <input type="file" accept=".json,application/json" onchange="restoreJSONBackup(event)" class="hidden" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Android APK & Offline Packaging Status -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="smartphone" class="w-5 h-5 text-emerald-600"></i>
+              <h3 class="font-display font-bold text-sm text-slate-900">Android APK & Install Guide</h3>
+            </div>
+            <button onclick="openApkInstallModal()" class="px-3 py-1.5 rounded-xl bg-[#0F294A] text-white text-xs font-semibold hover:bg-blue-900 transition">
+              Open APK Guide
+            </button>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            My Hisab Pro uses persistent offline storage (<code class="bg-slate-100 px-1 rounded">localStorage</code>) and a mobile-first viewport with PWA manifest support. Install directly on Android or package a signed <code class="bg-slate-100 px-1 rounded">.apk</code> file using Capacitor, WebView, or Android Studio.
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button onclick="downloadStandaloneAppBundle()" class="py-2 px-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-semibold text-xs flex items-center gap-1.5 hover:bg-blue-100 transition">
+              <i data-lucide="file-code" class="w-3.5 h-3.5"></i>
+              <span>Download App Source (.html)</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Danger Zone: Reset All Data -->
+        <section class="bg-white p-4 rounded-2xl border border-rose-200/80 shadow-xs">
+          <h3 class="font-display font-bold text-sm text-rose-700">Reset Application Data</h3>
+          <p class="text-xs text-slate-500 mt-1">Permanently erase all transactions, attendance, and settings to start fresh with ₹0 balances.</p>
+          <button onclick="resetAllAppData()" class="mt-3 py-2.5 px-4 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs hover:bg-rose-100">
+            Wipe All Data
+          </button>
+        </section>
+      `;
+    }
+
+    function downloadJSONBackup() {
+      db.security.lastBackup = `${formatDateDDMMYYYY(getTodayISO())} ${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+      saveDB();
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `my-hisab-pro-backup-${formatDateDDMMYYYY(getTodayISO())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON downloaded!');
+      renderCurrentRoute();
+    }
+
+    function restoreJSONBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.kharcha) || !Array.isArray(parsed.salaries)) {
+            showToast('Invalid My Hisab Pro backup file!', 'error');
+            return;
+          }
+          const ok = await askConfirm('Restore Backup', 'This will replace your current local data with the backup file. Continue?', 'Restore');
+          if (!ok) return;
+          const base = createEmptyDB();
+          db = {
+            ...base,
+            ...parsed,
+            profile: { ...base.profile, ...(parsed.profile || {}) },
+            security: { ...base.security, ...(parsed.security || {}) }
+          };
+          saveDB();
+          showToast('Data restored successfully!');
+          renderCurrentRoute();
+        } catch (err) {
+          showToast('Failed to read backup file', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    async function resetAllAppData() {
+      const ok = await askConfirm('Wipe All Data?', 'All salary, attendance, kharcha, savings, udhari, and home records will be permanently deleted.', 'Wipe Everything');
+      if (!ok) return;
+      db = createEmptyDB();
+      saveDB();
+      showToast('All data cleared to ₹0');
+      navigateTo('dashboard');
+    }
+
+    /*************************************************************************
+     * PIN LOCK ENGINE
+     *************************************************************************/
+    function updateLockButtonVisibility() {
+      const btn = document.getElementById('header-lock-btn');
+      if (db.security.pinEnabled) btn.classList.remove('hidden');
+      else btn.classList.add('hidden');
+    }
+
+    function openPinSetupModal() {
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="font-display font-bold text-base text-slate-900">PIN Security Settings</h3>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <form onsubmit="savePinSetting(event)" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Enter New 4-Digit PIN</label>
+            <input type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" id="new-pin-inp" required placeholder="••••" class="w-full px-3.5 py-2.5 text-center tracking-[0.5em] font-bold text-lg rounded-xl border border-slate-200" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#0F294A] text-white font-semibold text-sm">Enable / Update PIN</button>
+        </form>
+        ${db.security.pinEnabled ? `
+          <button onclick="disablePinLock()" class="w-full mt-2.5 py-2.5 rounded-xl bg-rose-50 text-rose-700 font-semibold text-xs">
+            Disable PIN Lock
+          </button>
+        ` : ''}
+      `);
+    }
+
+    function savePinSetting(e) {
+      e.preventDefault();
+      const pin = document.getElementById('new-pin-inp').value.trim();
+      if (!/^\d{4}$/.test(pin)) {
+        showToast('PIN must be exactly 4 digits', 'error');
+        return;
+      }
+      db.security.pinEnabled = true;
+      db.security.pinHash = btoa('MHP_' + pin);
+      saveDB();
+      closeModal();
+      updateLockButtonVisibility();
+      showToast('4-Digit Security PIN enabled!');
+      renderCurrentRoute();
+    }
+
+    function disablePinLock() {
+      db.security.pinEnabled = false;
+      db.security.pinHash = '';
+      saveDB();
+      closeModal();
+      updateLockButtonVisibility();
+      showToast('PIN lock disabled');
+      renderCurrentRoute();
+    }
+
+    function lockAppNow() {
+      if (!db.security.pinEnabled) return;
+      pinBuffer = '';
+      updatePinDots();
+      document.getElementById('pin-prompt-text').textContent = 'Enter your 4-digit security PIN';
+      const screen = document.getElementById('pin-lock-screen');
+      screen.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function enterPinDigit(digit) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += digit;
+      updatePinDots();
+      if (pinBuffer.length === 4) {
+        setTimeout(() => {
+          if (btoa('MHP_' + pinBuffer) === db.security.pinHash) {
+            document.getElementById('pin-lock-screen').classList.add('hidden');
+            pinBuffer = '';
+            updatePinDots();
+          } else {
+            document.getElementById('pin-prompt-text').textContent = 'Incorrect PIN. Try again.';
+            pinBuffer = '';
+            updatePinDots();
+          }
+        }, 150);
+      }
+    }
+
+    function backspacePin() {
+      pinBuffer = pinBuffer.slice(0, -1);
+      updatePinDots();
+    }
+
+    function clearPinInput() {
+      pinBuffer = '';
+      updatePinDots();
+    }
+
+    function updatePinDots() {
+      for (let i = 0; i < 4; i++) {
+        const dot = document.getElementById(`pin-dot-${i}`);
+        if (!dot) continue;
+        if (i < pinBuffer.length) {
+          dot.classList.add('bg-white', 'scale-110');
+        } else {
+          dot.classList.remove('bg-white', 'scale-110');
+        }
+      }
+    }
+
+    /*************************************************************************
+     * ANDROID APK & MOBILE INSTALLATION GUIDE MODAL
+     *************************************************************************/
+    function downloadStandaloneAppBundle() {
+      try {
+        const docClone = document.documentElement.cloneNode(true);
+        const modal = docClone.querySelector('#app-modal');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+        const drawer = docClone.querySelector('#module-drawer');
+        if (drawer) drawer.classList.add('hidden');
+
+        const htmlString = '<!DOCTYPE html>\n' + docClone.outerHTML;
+        const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'my-hisab-pro-android.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('App bundle (my-hisab-pro-android.html) downloaded!');
+      } catch (err) {
+        showToast('Could not generate bundle file', 'error');
+      }
+    }
+
+    function copyInstallCommand(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Command copied to clipboard!');
+      } catch (e) {
+        showToast('Copy failed, select manually', 'warning');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function openApkInstallModal() {
+      const capCmd = 'npm init -y && npm install @capacitor/core @capacitor/cli @capacitor/android && npx cap init "My Hisab Pro" "com.myhisabpro.app" --web-dir=www && npx cap add android && npx cap open android';
+      openModal(`
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-[#0F294A] text-white flex items-center justify-center">
+              <i data-lucide="smartphone-download" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900">Android APK & Install Guide</h3>
+              <p class="text-[11px] text-slate-500">Install as App or Build Signed .APK</p>
+            </div>
+          </div>
+          <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="mt-4 space-y-4 text-xs text-slate-700">
+          <!-- Method 1: Instant Android Home Screen / Standalone App -->
+          <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-100 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-sm text-[#0F294A]">1. Instant Android App (No PC Needed)</span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-600 text-white">Fastest</span>
+            </div>
+            <ol class="list-decimal list-inside space-y-1 text-slate-700 leading-relaxed">
+              <li>Open <strong>My Hisab Pro</strong> in Chrome on your Android phone.</li>
+              <li>Tap the <strong>three dots (⋮)</strong> menu in the top-right corner.</li>
+              <li>Tap <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.</li>
+              <li>Launch <strong>Hisab Pro</strong> directly from your home screen in full-screen app mode.</li>
+            </ol>
+          </div>
+
+          <!-- Method 2: Build Signed APK via Capacitor + Android Studio -->
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-sm text-slate-900">2. Build Android APK (.apk) with Capacitor</span>
+              <button onclick="downloadStandaloneAppBundle()" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold">
+                Save index.html
+              </button>
+            </div>
+            <p class="text-slate-600 leading-relaxed">
+              Save the app file as <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">www/index.html</code> inside a project folder, then run:
+            </p>
+            <div class="relative bg-[#0F294A] text-blue-100 p-3 rounded-xl font-mono text-[11px] leading-relaxed overflow-x-auto">
+              <button onclick="copyInstallCommand(\`${capCmd}\`)" class="absolute top-2 right-2 px-2 py-1 rounded bg-white/15 hover:bg-white/25 text-white text-[10px] font-sans font-semibold">
+                Copy
+              </button>
+              <pre class="pr-12 whitespace-pre-wrap break-all">${escapeHTML(capCmd)}</pre>
+            </div>
+            <p class="text-slate-600 leading-relaxed">
+              In <strong>Android Studio</strong>, go to <strong>Build → Generate Signed App Bundle / APK → APK</strong>, choose your keystore, and build your installable <code class="bg-white px-1 py-0.5 rounded border border-slate-200">.apk</code>.
+            </p>
+          </div>
+
+          <!-- Method 3: Native Android WebView Wrapper -->
+          <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100 space-y-1.5">
+            <span class="font-display font-bold text-sm text-emerald-900 block">3. Native Android WebView & Offline Data Note</span>
+            <p class="text-slate-700 leading-relaxed">
+              Place <code class="bg-white px-1 py-0.5 rounded border border-emerald-200">index.html</code> inside <code class="bg-white px-1 py-0.5 rounded border border-emerald-200">app/src/main/assets/</code> and enable <code class="bg-white px-1 py-0.5 rounded border border-emerald-200">webView.getSettings().setDomStorageEnabled(true)</code> so <code class="bg-white px-1 py-0.5 rounded border border-emerald-200">localStorage</code> persists across app restarts. Always export a <strong>JSON Backup</strong> in <em>Backup & Security</em> before uninstalling or switching devices.
+            </p>
+          </div>
+        </div>
+      `);
+    }
+
+    /*************************************************************************
+     * APP INITIALIZATION
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      navigateTo('dashboard');
+      if (db.security.pinEnabled) {
+        lockAppNow();
+      }
+    });
+  </script>
+</body>
+</html>
